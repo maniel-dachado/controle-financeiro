@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Controle Financeiro</string>
+    <string name="import_file">Importar resumo</string>
+    <string name="empty">Importe o resumo do site</string>
+    <string name="hidden">Saldo oculto</string>
+    <string name="reveal">Mostrar</string>
+    <string name="hide">Ocultar</string>
+</resources>

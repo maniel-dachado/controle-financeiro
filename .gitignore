@@ -1,0 +1,27 @@
+# Segredos e variáveis locais
+.env
+.env.*
+!.env.example
+
+# Dados financeiros reais (NUNCA commitar)
+data/*
+!data/README.md
+!data/mock-*.csv
+!data/mock-*.json
+*.ofx
+*.qfx
+*.pdf
+extratos/
+backups/
+
+# Dependências e builds futuros
+node_modules/
+dist/
+build/
+coverage/
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+*.log
+*.bak*

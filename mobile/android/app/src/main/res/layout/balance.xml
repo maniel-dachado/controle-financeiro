@@ -1,0 +1,32 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/card" android:orientation="vertical"
+    android:gravity="center_vertical" android:padding="12dp">
+    <LinearLayout android:id="@+id/open" android:orientation="vertical"
+        android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:gravity="center_vertical">
+        <TextView android:id="@+id/month" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/app_name"
+            android:textSize="14sp" android:textColor="#AEF5CE"/>
+        <TextView android:id="@+id/amount" android:layout_width="match_parent"
+            android:layout_height="36dp" android:text="@string/hidden"
+            android:textColor="#FFFFFF" android:textStyle="bold"
+            android:gravity="center_vertical" android:maxLines="1"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10sp"
+            android:autoSizeMaxTextSize="25sp" android:autoSizeStepGranularity="1sp"/>
+        <TextView android:id="@+id/stamp" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/empty"
+            android:textSize="12sp" android:textColor="#E0F5EC"/>
+    </LinearLayout>
+    <LinearLayout android:orientation="horizontal"
+        android:layout_width="match_parent" android:layout_height="48dp">
+        <TextView android:id="@+id/toggle" android:layout_width="0dp"
+            android:layout_weight="1" android:layout_height="match_parent"
+            android:gravity="center" android:text="@string/reveal"
+            android:textStyle="bold" android:textColor="#AEF5CE"/>
+        <TextView android:id="@+id/importer" android:layout_width="0dp"
+            android:layout_weight="1.5" android:layout_height="match_parent"
+            android:gravity="center" android:text="@string/import_file"
+            android:textStyle="bold" android:textColor="#AEF5CE"/>
+    </LinearLayout>
+</LinearLayout>

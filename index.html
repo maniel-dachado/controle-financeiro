@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#faf9f3" />
+    <title>Controle Financeiro Pessoal</title>
+    <link rel="stylesheet" href="./src/styles/main.css" />
+    <link rel="stylesheet" href="./src/styles/quick-entry.css" />
+    <link rel="stylesheet" href="./src/styles/charts.css" />
+    <link rel="stylesheet" href="./src/styles/photo.css" />
+    <link rel="stylesheet" href="./src/styles/recurring.css" />
+    <link rel="stylesheet" href="./src/styles/widget.css" />
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="container topbar">
+        <span class="brand">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#064c45"/><path d="M9 29v-9l7-4v13zm10 0V13l7-4v20z" fill="#aef5ce"/><path d="M29 29V18l4-2v13z" fill="#fff"/></svg>
+          Controle Financeiro
+        </span>
+        <nav class="tabbar" aria-label="Navegação principal">
+          <a href="#home" data-tab="home" aria-current="page"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3Z"/></svg>Início</a>
+          <a href="#entry" data-tab="entry"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Lançar</a>
+          <a href="#history" data-tab="history"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7m8-10v5l4 2"/></svg>Histórico</a>
+          <a href="#budgets" data-tab="budgets"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3a9 9 0 1 0 11 11H10ZM14 3v7h7a9 9 0 0 0-7-7Z"/></svg>Orçamento</a>
+          <a href="#more" data-tab="more"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>Mais</a>
+        </nav>
+      </div>
+    </header>
+    <main class="container" data-active="home">
+      <h1 id="page-title" tabindex="-1">Visão geral</h1>
+      <div id="app-alert" role="alert"></div>
+
+      <section class="card filters" aria-label="Filtros">
+        <fieldset disabled data-requires-state aria-label="Filtros do resumo e do histórico">
+          <label>Mês
+            <input id="filter-month" type="month" required placeholder="AAAA-MM" aria-describedby="filter-error" />
+          </label>
+          <label>Tipo
+            <select id="filter-type">
+              <option value="">Todos</option>
+              <option value="income">Entradas</option>
+              <option value="expense">Saídas</option>
+            </select>
+          </label>
+          <label>Categoria
+            <select id="filter-category"></select>
+          </label>
+          <button id="reset-filters" type="button" title="Voltar ao mês atual com todos os tipos e categorias">Limpar filtros</button>
+        </fieldset>
+        <p id="filter-error" role="alert"></p>
+      </section>
+
+      <section data-panel="home" aria-label="Resumo dos lançamentos filtrados">
+        <div class="overview">
+          <article class="balance">
+            <svg aria-hidden="true" class="waves" viewBox="0 0 300 180" fill="none">
+              <defs><path id="wave" d="M0 140C90 130 30 0 160 45S250 60 310 0"/></defs>
+              <use href="#wave"/><use href="#wave" y="9"/><use href="#wave" y="18"/><use href="#wave" y="27"/><use href="#wave" y="36"/><use href="#wave" y="45"/><use href="#wave" y="54"/><use href="#wave" y="63"/><use href="#wave" y="72"/>
+            </svg>
+            <span>Saldo do período</span>
+            <strong class="card-value" id="total-balance">—</strong>
+            <div class="totals">
+              <div><span>↙ Entradas</span><strong class="card-value" id="total-income">—</strong></div>
+              <div><span>↗ Saídas</span><strong class="card-value" id="total-expense">—</strong></div>
+            </div>
+          </article>
+          <fieldset class="card shortcuts" data-requires-state disabled aria-labelledby="action-title">
+            <h2 id="action-title">Lançamento rápido</h2>
+            <button type="button" data-action="income"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M5 7v12h12"/></svg>Entrada</button>
+            <button type="button" data-action="expense"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>Saída</button>
+            <button type="button" data-action="photo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg>Foto</button>
+          </fieldset>
+        </div>
+        <div id="charts"></div>
+      </section>
+
+      <div data-panel="entry" hidden>
+      <section class="card" aria-labelledby="tx-title">
+        <h2 id="tx-title">Novo lançamento</h2>
+        <div id="quick-entry"></div>
+        <div id="photo-entry"></div>
+        <form id="tx-form" autocomplete="off">
+          <fieldset disabled aria-labelledby="tx-title">
+            <label>Tipo
+              <select name="type" required>
+                <option value="expense">Saída</option>
+                <option value="income">Entrada</option>
+              </select>
+            </label>
+            <label>Valor (R$)
+              <input name="amount" inputmode="decimal" placeholder="0,00" required
+                pattern="(?:[0-9]+(?:[.,][0-9]{1,2})?|[0-9]{1,3}(?:\.[0-9]{3})+,[0-9]{1,2})"
+                title="Use um valor como 45,90 ou 1.250,90." />
+            </label>
+            <div class="date-field">
+              <label for="tx-date">Data</label>
+              <input id="tx-date" name="date" type="text" inputmode="numeric" placeholder="DD/MM/AAAA" required />
+            </div>
+            <label>Descrição <input name="description" placeholder="Ex. Mercado" required /></label>
+            <label>Categoria <select name="categoryId" required></select></label>
+            <label>Conta <select name="accountId" required></select></label>
+            <label class="repeat"><input type="checkbox" name="monthly" /> Registrar automaticamente todo mês ao abrir o app</label>
+            <button type="submit">Salvar lançamento</button>
+          </fieldset>
+          <p role="alert" id="tx-error"></p>
+          <p role="status" id="tx-status">Carregando lançamentos…</p>
+        </form>
+      </section>
+
+      <div id="recurrences"></div>
+      </div>
+      <section class="card history" data-panel="history" hidden aria-labelledby="history-title">
+        <h2 id="history-title">Histórico de lançamentos <span id="filter-count" role="status"></span></h2>
+        <p role="status" id="history-status"></p>
+        <p role="alert" id="history-error"></p>
+        <ul id="tx-list" role="list" aria-labelledby="history-title"></ul>
+      </section>
+
+      <section class="card" data-panel="budgets" hidden aria-labelledby="budget-title">
+        <h2 id="budget-title">Orçamento mensal</h2>
+        <p class="subtitle">Os limites consideram todas as saídas do mês selecionado, mesmo com filtros de tipo ou categoria.</p>
+        <p class="subtitle">Para remover um limite, deixe o campo em branco e salve.</p>
+        <p id="budget-status" role="status"></p>
+        <p id="budget-error" role="alert"></p>
+        <fieldset disabled data-requires-state aria-labelledby="budget-title">
+          <div id="budgets"></div>
+        </fieldset>
+      </section>
+
+      <div data-panel="more" hidden>
+      <div id="widget-setup"></div>
+      <section class="card csv-import" aria-labelledby="csv-title">
+        <h2 id="csv-title">Importar lançamentos de um CSV</h2>
+        <p class="subtitle" id="csv-help">
+          Use UTF-8 e o cabeçalho <code>data;descricao;valor</code>. As colunas
+          <code>categoria</code> e <code>tipo</code> são opcionais. Informe a data como
+          <strong>DD/MM/AAAA</strong> (também aceitamos AAAA-MM-DD) e use valores positivos para entradas e negativos para saídas.
+          Separe os campos com ponto e vírgula ou vírgula. Coloque entre aspas os campos
+          que contêm o separador, como <code>"-45,90"</code> em um CSV separado por vírgulas.
+        </p>
+        <fieldset disabled data-requires-state aria-labelledby="csv-title">
+          <label>Conta de destino
+            <select id="csv-account"></select>
+          </label>
+          <label>Arquivo CSV
+            <input id="csv-file" type="file" accept=".csv,text/csv" aria-describedby="csv-help csv-error" />
+          </label>
+          <p id="csv-status" role="status"></p>
+          <div id="csv-preview" role="region" aria-labelledby="csv-preview-title" hidden>
+            <h3 id="csv-preview-title">Prévia da importação</h3>
+            <p class="subtitle">Confira os valores e as categorias. Apenas as linhas marcadas serão salvas após a confirmação.</p>
+            <div id="csv-rows"></div>
+            <p id="csv-summary" aria-live="polite" aria-atomic="true"></p>
+            <div class="csv-actions">
+              <button id="csv-confirm" type="button" aria-describedby="csv-summary csv-error" disabled>Importar selecionados</button>
+              <button id="csv-cancel" type="button">Cancelar</button>
+            </div>
+          </div>
+          <p id="csv-error" role="alert"></p>
+        </fieldset>
+      </section>
+
+      <section class="card backup" aria-labelledby="backup-title">
+        <h2 id="backup-title">Backup dos dados</h2>
+        <p class="subtitle" id="backup-help">
+          O arquivo JSON contém dados financeiros de todos os meses. Guarde-o em local privado.
+          Ao confirmar a importação, você substituirá os dados deste navegador pelos do arquivo.
+        </p>
+        <fieldset disabled data-requires-state aria-labelledby="backup-title" aria-describedby="backup-help">
+          <button id="export-json" type="button">Exportar JSON</button>
+          <label>Importar backup
+            <input id="import-json" type="file" accept=".json,application/json" aria-describedby="backup-help backup-error" />
+          </label>
+        </fieldset>
+        <p id="backup-status" role="status"></p>
+        <p id="backup-error" role="alert"></p>
+      </section>
+      </div>
+    </main>
+
+    <script type="module" src="./src/ui/app.js"></script>
+  </body>
+</html>

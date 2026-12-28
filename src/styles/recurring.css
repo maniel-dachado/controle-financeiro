@@ -1,0 +1,12 @@
+#recurrences:not(:empty) {
+  background: var(--surface); border: 1px solid var(--surface-border);
+  border-radius: var(--radius); padding: 1.2rem; margin-bottom: 1rem;
+}
+#recurrences > div {
+  display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; padding-top: .75rem;
+}
+#recurrences span { flex: 1 1 14rem; overflow-wrap: anywhere; }
+#recurrences button { width: auto; padding: .55rem .8rem; }
+#recurrences button:last-child {
+  background: var(--mint); color: var(--accent);
+}

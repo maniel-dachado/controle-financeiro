@@ -1,0 +1,7 @@
+data;descricao;valor;categoria;tipo
+2026-12-01;Salario Empresa Exemplo;5500,00;Salario;income
+2026-12-02;Aluguel Apartamento;-1800,00;Moradia;expense
+2026-12-05;Supermercado Bairro;-425,90;Alimentacao;expense
+2026-12-07;Transporte App;-38,50;Transporte;expense
+2026-12-10;Streaming Video;-55,90;Assinaturas;expense
+2026-12-12;Freela Design;800,00;Outros;income

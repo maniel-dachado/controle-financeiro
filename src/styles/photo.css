@@ -1,0 +1,13 @@
+#photo-entry { display: flex; flex-wrap: wrap; gap: .45rem; margin: .75rem 0 1rem; }
+#photo-entry button {
+  width: auto; background: var(--mint); color: var(--accent); border: none;
+  padding: .65rem .85rem; font-size: .87rem; border-radius: .8rem; cursor: pointer;
+}
+#photo-entry button:hover { text-decoration: underline; }
+#photo-entry div { width: 100%; overflow-wrap: anywhere; }
+#photo-entry img[src] {
+  display: block; max-width: 100%; max-height: 19rem; object-fit: contain; border-radius: .75rem;
+}
+#photo-entry img:not([src]) { display: none; }
+#photo-entry p { font-size: .92rem; margin: .6rem 0; }
+#photo-entry div button { margin: 0 .4rem .4rem 0; }

@@ -1,0 +1,78 @@
+#quick-entry:not([hidden]):not(:empty),
+.date-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+#quick-entry:not([hidden]):not(:empty) {
+  gap: .45rem;
+  margin: .75rem 0 1rem;
+}
+
+#quick-entry button,
+.date-actions button,
+.date-actions .date-picker {
+  width: auto;
+  min-height: 2.25rem;
+  padding: .42rem .82rem;
+  margin: 0;
+  border: 1px solid #c4e1d6;
+  border-radius: 999px;
+  color: #115549;
+  background: #e8f6ec;
+  font-family: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.date-field { min-width: 0; }
+.date-actions { margin-top: .25rem; gap: .2rem; }
+.date-actions button,
+.date-actions .date-picker {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  min-height: 2rem;
+  border: 0;
+  background: transparent;
+  font-size: .8rem;
+  padding: .3rem .4rem;
+}
+
+#quick-entry button:hover,
+.date-actions button:enabled:hover,
+.date-actions .date-picker:hover {
+  color: #093f36;
+  background: #c8eddb;
+}
+
+.date-actions .date-picker:focus-within {
+  outline: 2px solid #115549;
+  outline-offset: 2px;
+}
+
+.date-actions .date-picker input[type="date"] {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.date-picker input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}

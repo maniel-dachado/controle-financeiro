@@ -1,0 +1,20 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#FAF9F3" android:fitsSystemWindows="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="24dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/app_name" android:textColor="#07463E"
+            android:textStyle="bold" android:textSize="30sp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginVertical="20dp" android:textSize="17sp" android:textColor="#244940"
+            android:text="Em Mais, exporte o saldo do mês atual. Escolha aqui esse JSON e confira o destino antes de confirmar.\n\nNa tela inicial, mantenha pressionada uma área vazia e procure Controle Financeiro em Widgets.\n\nO saldo começa oculto. Mostrar e Ocultar afetam todos os widgets. A atualização é manual. Importe outro resumo sempre que quiser renovar o valor."/>
+        <Button android:id="@+id/pick" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:backgroundTint="#086354" android:textColor="#FFFFFF" android:text="@string/import_file"/>
+        <Button android:id="@+id/clear" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Apagar resumo local" android:backgroundTint="#D8F6E5" android:textColor="#07463E"/>
+        <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite"
+            android:textColor="#07463E" android:textSize="16sp"/>
+    </LinearLayout>
+</ScrollView>
