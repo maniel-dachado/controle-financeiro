@@ -48,7 +48,10 @@ export function renderTransactionList(state, onDelete, onEdit) {
     const category = categories.get(tx.categoryId) ?? "Categoria desconhecida";
 
     let originLabel = accounts.get(tx.accountId) ?? "Conta desconhecida";
-    if (tx.paymentMethod === "credit_card") {
+    if (tx.settlement) {
+      const { cardId, month } = tx.settlement;
+      originLabel += ` · Pagamento de ${cards.get(cardId)} · fatura ${formatMonthShort(month)}`;
+    } else if (tx.paymentMethod === "credit_card") {
       const cardName = (tx.cardId && cards.get(tx.cardId)) || "Cartão de crédito";
       originLabel = tx.statementMonth
         ? `${cardName} (fatura ${formatMonthShort(tx.statementMonth)})`
@@ -67,6 +70,12 @@ export function renderTransactionList(state, onDelete, onEdit) {
 
     const actions = document.createElement("div");
     actions.className = "tx-actions";
+    if (tx.settlement) {
+      actions.textContent = "Conciliado · Desfaça em Cartões";
+      row.append(details, amount, actions);
+      rows.append(row);
+      continue;
+    }
 
     if (onEdit) {
       const editBtn = document.createElement("button");

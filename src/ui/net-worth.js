@@ -53,7 +53,7 @@ export function renderNetWorth(container, state, month, asOfDate) {
 
   const subtitle = document.createElement("p");
   subtitle.className = "subtitle";
-  subtitle.textContent = "Saldo acumulado em conta + investimentos atuais − despesas acumuladas no cartão.";
+  subtitle.textContent = "Saldo acumulado em conta + investimentos atuais − dívida em aberto no cartão.";
   titleGroup.append(title, subtitle);
 
   const totalEl = document.createElement("strong");
@@ -96,7 +96,7 @@ export function renderNetWorth(container, state, month, asOfDate) {
   const labelByKey = {
     account: "Conta",
     investments: "Investimentos",
-    credit_card: "Cartão de crédito (acumulado)",
+    credit_card: "Cartão de crédito (em aberto)",
   };
 
   for (const item of summary.distribution) {

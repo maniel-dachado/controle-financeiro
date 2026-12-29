@@ -32,7 +32,7 @@ import { summarizePortfolio } from "./investments.js";
  * - accountBalanceCents: entradas acumuladas - saídas fora do cartão acumuladas
  * - investmentsTotalCents: soma do valor atual da carteira de investimentos
  * - monthCardBillCents: fatura de cartão referente ao mês informado
- * - creditCardLiabilityCents: total acumulado de despesas no cartão (passivo em aberto na v1)
+ * - creditCardLiabilityCents: compras acumuladas menos pagamentos conciliados
  * - netWorthCents: accountBalanceCents + investmentsTotalCents - creditCardLiabilityCents
  * @param {AppState} state
  * @param {string} month
@@ -52,6 +52,7 @@ export function calculateNetWorth(state, month, asOfDate) {
         creditCardLiabilityCents += tx.amountCents;
       } else {
         accountExpenseCents += tx.amountCents;
+        if (tx.settlement) creditCardLiabilityCents -= tx.amountCents;
       }
     }
   }

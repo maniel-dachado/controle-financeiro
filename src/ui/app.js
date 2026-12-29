@@ -11,6 +11,7 @@ import {
   updateTransaction,
 } from "../domain/ledger.js";
 import { computeStatementMonth } from "../domain/cards.js";
+import { validateSettlements } from "../domain/settlements.js";
 import { createCustomCategory } from "../domain/categories.js";
 import { formatDateBr, parseDateBr } from "../domain/dates.js";
 import { applyDue, computeEndMonth } from "../domain/recurring.js";
@@ -339,6 +340,10 @@ function saveSchedule(next) {
  * @returns {boolean}
  */
 function handleExternalStateChange(nextState, statusMessage) {
+  if (editingId && nextState.transactions.some(tx => tx.id === editingId && tx.settlement)) {
+    appAlert.textContent = "Salve ou cancele a edição deste débito em Lançar antes de conciliá-lo.";
+    return false;
+  }
   try {
     persist(nextState);
   } catch (error) {
@@ -450,13 +455,19 @@ function deleteTransaction(id) {
     return;
   }
   const [entry] = matches;
+  if (entry.settlement) {
+    historyError.textContent = "Desfaça a conciliação no painel de cartões antes de excluir.";
+    return;
+  }
   const amount = formatCents(entry.amountCents);
   if (!window.confirm(`Excluir “${entry.description}” no valor de ${amount}?`)) return;
 
   try {
-    persist({ ...state, transactions: state.transactions.filter((tx) => tx.id !== id) });
+    const transactions = state.transactions.filter((tx) => tx.id !== id);
+    validateSettlements(transactions, state.cards);
+    persist({ ...state, transactions });
   } catch (error) {
-    historyError.textContent = error instanceof StorageConflictError
+    historyError.textContent = error instanceof StorageConflictError || error instanceof RangeError
       ? error.message
       : "Falha ao salvar a exclusão. O lançamento foi mantido.";
     return;
@@ -757,6 +768,7 @@ try {
 
   if (cardsContainer) {
     cardsPanel = mountCardsPanel({
+      todayIso,
       container: cardsContainer,
       getState: () => state,
       getSelectedMonth: () => readFilters().month,

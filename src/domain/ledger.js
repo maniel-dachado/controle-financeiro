@@ -4,6 +4,7 @@
  */
 import { DEFAULT_CARDS, validateTransaction } from "./types.js";
 import { computeStatementMonth, summarizeCardStatements } from "./cards.js";
+import { validateSettlements } from "./settlements.js";
 
 /**
  * @typedef {import("./contracts.js").Transaction} Transaction
@@ -52,7 +53,7 @@ export function summarizeTransactions(transactions) {
   for (const tx of transactions) {
     if (tx.type === "income") {
       incomeCents += tx.amountCents;
-    } else if (tx.type === "expense") {
+    } else if (tx.type === "expense" && !tx.settlement) {
       expenseCents += tx.amountCents;
       byCategory.set(tx.categoryId, (byCategory.get(tx.categoryId) ?? 0) + tx.amountCents);
     }
@@ -86,6 +87,9 @@ export function updateTransaction(state, id, patch) {
   }
 
   const existing = state.transactions[index];
+  if (existing.settlement || patch.settlement) {
+    return { ok: false, errors: ["Desfaça a conciliação no painel de cartões antes de editar."] };
+  }
   /** @type {Transaction} */
   const updated = {
     ...existing,
@@ -125,6 +129,12 @@ export function updateTransaction(state, id, patch) {
 
   const transactions = state.transactions.slice();
   transactions[index] = updated;
+  try {
+    validateSettlements(transactions, state.cards);
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    return { ok: false, errors: [error.message] };
+  }
 
   const totals = { income: 0, expense: 0 };
   for (const tx of transactions) {
@@ -165,7 +175,7 @@ export function summarizeMonthlyWithCards(transactions, month, cards = DEFAULT_C
     if (tx.date.slice(0, 7) !== month) continue;
     if (tx.type === "income") {
       incomeCents += tx.amountCents;
-    } else if (tx.type === "expense" && tx.paymentMethod !== "credit_card") {
+    } else if (tx.type === "expense" && tx.paymentMethod !== "credit_card" && !tx.settlement) {
       accountExpenseCents += tx.amountCents;
     }
   }
