@@ -472,6 +472,7 @@ export function mountCardsPanel({ container, getState, getSelectedMonth, onState
       for (const tx of linked) {
         const undo = el("button", "unsettle cards-btn-secondary cards-btn-sm", "Desfazer conciliação");
         undo.type = "button";
+        undo.setAttribute("aria-label", `Desfazer conciliação: ${label(tx)}`);
         undo.addEventListener("click", () => change(tx.id, true));
         content.append(el("span", "", label(tx)), undo);
       }
@@ -503,6 +504,15 @@ export function mountCardsPanel({ container, getState, getSelectedMonth, onState
   function render() {
     const state = getState();
     const month = getSelectedMonth();
+    /** @type {Set<string>} */
+    const openStatements = new Set();
+    let focusedStatement;
+    for (const panel of grid.querySelectorAll("details")) {
+      const statement = panel.dataset.statement;
+      if (statement === undefined) continue;
+      if (panel.hasAttribute("open")) openStatements.add(statement);
+      if (panel.contains(document.activeElement)) focusedStatement = statement;
+    }
     const effectiveCards = getEditableCards(state);
     if (deactivateSuggestion && !effectiveCards.includes(deactivateSuggestion)) {
       deactivateSuggestion = null;
@@ -535,6 +545,8 @@ export function mountCardsPanel({ container, getState, getSelectedMonth, onState
     }
 
     const frag = document.createDocumentFragment();
+    /** @type {HTMLElement | null} */
+    let focusTarget = null;
     for (const item of summary.byCard) {
       const realCard = realCardsById.get(item.cardId);
       const cardlet = el("article", `cardlet${item.active ? "" : " cardlet-inactive"}`);
@@ -560,10 +572,15 @@ export function mountCardsPanel({ container, getState, getSelectedMonth, onState
       cardlet.append(top, spentRow);
       if (realCard && item.spentCents > 0) {
         const status = item.remainingCents === 0 ? "Quitada" : item.paidCents ? "Parcial" : "Em aberto";
+        const panel = settlementPanel(state, month, item);
+        const statement = `${month}/${item.cardId}`;
+        panel.dataset.statement = statement;
+        panel.open = openStatements.has(statement);
+        if (focusedStatement === statement) focusTarget = panel.querySelector("summary");
         cardlet.append(
           el("span", "cardlet-label", "Pago " + formatCents(item.paidCents)),
-          el("strong", "settlement-balance", status + " · Restante " + formatCents(item.remainingCents)),
-          settlementPanel(state, month, item),
+          el("strong", item.remainingCents === 0 ? "settlement-balance settlement-paid" : "settlement-balance", status + " · Restante " + formatCents(item.remainingCents)),
+          panel,
         );
       }
 
@@ -624,6 +641,7 @@ export function mountCardsPanel({ container, getState, getSelectedMonth, onState
     }
 
     grid.replaceChildren(frag);
+    focusTarget?.focus({ preventScroll: true });
   }
 
   render();

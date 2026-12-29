@@ -138,10 +138,12 @@
 
 .cardlet-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   gap: 0.5rem;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .cardlet-row-compact {
@@ -201,7 +203,8 @@
 .settlement-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; }
 .settlement-content select { width: 100%; min-width: 0; }
 .settlement-content [role="alert"]:empty { display: none; }
-.settlement-balance { color: var(--income); overflow-wrap: anywhere; }
+.settlement-balance { overflow-wrap: anywhere; }
+.settlement-paid { color: var(--income); }
 
 .cardlet-actions {
   display: flex;

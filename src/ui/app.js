@@ -337,6 +337,10 @@ function saveSchedule(next) {
  * @returns {boolean}
  */
 function handleExternalStateChange(nextState, statusMessage) {
+  if (editingId && nextState.transactions.some(tx => tx.id === editingId && tx.settlement)) {
+    appAlert.textContent = "Salve ou cancele a edição deste débito em Lançar antes de conciliá-lo.";
+    return false;
+  }
   try {
     persist(nextState);
   } catch (error) {

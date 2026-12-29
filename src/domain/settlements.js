@@ -27,7 +27,8 @@ export function validateSettlements(transactions, cards = DEFAULT_CARDS) {
   for (const tx of transactions) {
     const link = tx.settlement;
     if (link !== undefined) {
-      if (!link || !index.has(link.cardId) || !/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(link.month) ||
+      if (!link || !index.has(link.cardId) || typeof link.month !== "string" ||
+          !/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(link.month) ||
           tx.type !== "expense" || tx.paymentMethod === "credit_card" ||
           !Number.isSafeInteger(tx.amountCents) || tx.amountCents <= 0) {
         throw new RangeError("Pagamento de fatura inválido.");
@@ -57,11 +58,11 @@ export function reconcileDebit(state, id, target, today) {
   const matches = state.transactions.filter(tx => tx.id === id);
   if (matches.length !== 1 || !isValidIsoDate(today)) throw new RangeError("Débito ou data inválida.");
   const [debit] = matches;
-  if (target ? !canReconcile(debit, today) : !debit.settlement) {
+  if (target === null ? !debit.settlement : !canReconcile(debit, today)) {
     throw new RangeError("Débito indisponível para esta operação.");
   }
   const replacement = { ...debit };
-  if (target) replacement.settlement = { ...target };
+  if (target !== null) replacement.settlement = { ...target };
   else delete replacement.settlement;
   const transactions = state.transactions.map(tx => tx === debit ? replacement : tx);
   validateSettlements(transactions, state.cards);

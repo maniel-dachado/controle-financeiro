@@ -201,7 +201,7 @@ function validateState(data) {
   /** @type {CreditCardRecord[]} */
   const validCards = [];
   if (data.cards === undefined) {
-    // Em backups v1 sem lista de cartões, permite validar referências contra os cartões padrão
+    // Em backups sem lista de cartões, permite validar referências contra os cartões padrão
     // sem injetar a chave `cards` na saída.
     for (const defaultCard of DEFAULT_CARDS) {
       cardIndex.set(defaultCard.id, { ...defaultCard });
@@ -350,6 +350,9 @@ function validateState(data) {
   /** @type {MonthlyRuleRecord[]} */
   const validRules = [];
   for (const rule of recurring) {
+    if (isRecord(rule) && rule.settlement !== undefined) {
+      throw new Error("A conciliação deve pertencer a um lançamento, não à regra de recorrência.");
+    }
     if (!validFields(rule) || ruleIds.has(rule.id) || !("through" in rule) ||
         !isValidMonth(rule.through) || rule.through < rule.date.slice(0, 7) ||
         rule.through === "9999-12") continue;

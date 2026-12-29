@@ -33,11 +33,24 @@ test("Conciliação parcial no celular persiste e pode ser desfeita sem duplicar
   }
   await page.fill("#filter-month", "2025-01");
   await verify(/600,00/, "-R$800,00");
+  await page.locator('[data-tab="history"]').tap();
+  await page.getByRole("button", { name: /Editar Pagamento parcial/ }).tap();
+  await page.locator('[data-tab="home"]').tap();
+  await openPanel();
+  await panel.locator("select").selectOption({ index: 1 });
+  page.once("dialog", dialog => dialog.accept());
+  await panel.locator("button.settle").tap();
+  await verify(/600,00/, "-R$800,00");
+  await page.locator('[data-tab="entry"]').tap();
+  await page.tap("#tx-cancel-edit");
+  await page.locator('[data-tab="home"]').tap();
   await openPanel();
   await panel.locator("select").selectOption({ index: 1 });
   page.once("dialog", dialog => dialog.accept());
   await panel.locator("button.settle").tap();
   await verify(/400,00/, "-R$600,00");
+  assert.ok(await panel.evaluate(el => el.open));
+  await panel.getByRole("button", { name: /Desfazer conciliação.*Pagamento parcial/ }).waitFor();
 
   await page.reload();
   await page.fill("#filter-month", "2025-01");

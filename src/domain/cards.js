@@ -183,6 +183,7 @@ export function summarizeCardStatements(transactions, month, cards = DEFAULT_CAR
   // Garante que compras vinculadas a cartões removidos continuem visíveis no total.
   for (const [cardId, spentCents] of spentMap) {
     if (seen.has(cardId)) continue;
+    const paidCents = paidMap.get(cardId) ?? 0;
     byCard.push({
       cardId,
       name: "Cartão removido",
@@ -191,8 +192,8 @@ export function summarizeCardStatements(transactions, month, cards = DEFAULT_CAR
       dueDay: DEFAULT_CARDS[0].dueDay,
       active: false,
       spentCents,
-      paidCents: 0,
-      remainingCents: spentCents,
+      paidCents,
+      remainingCents: Math.max(0, spentCents - paidCents),
       availableCents: 0,
       utilizationPct: 0,
     });
