@@ -1,5 +1,7 @@
 # Controle Financeiro Pessoal
 
+Projeto de código aberto sob a [licença MIT](LICENSE). As dependências de terceiros mantêm suas próprias licenças.
+
 Controle receitas, despesas, cartões de crédito, orçamentos e investimentos pelo navegador. O aplicativo permite cadastrar lançamentos recorrentes, ler comprovantes em português e acompanhar o patrimônio em reais.
 
 [Abrir o aplicativo](https://maniel-dachado.github.io/controle-financeiro/) · [Como contribuir](CONTRIBUTING.md) · [Relatar um problema](https://github.com/maniel-dachado/controle-financeiro/issues)
