@@ -48,6 +48,7 @@ main .filters { padding: 0; border: 0; background: none; box-shadow: none; }
   .tabbar a[aria-current] .icon { stroke-width: 2.3; }
   .tabbar a { align-self: stretch; justify-content: center; }
   .filters fieldset { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .filters .period { min-width: 0; }
 }
 @media (max-width:580px) {
   .page-heading { margin-bottom: 1rem; }
@@ -166,6 +167,7 @@ main .filters { padding: 0; border: 0; background: none; box-shadow: none; }
 /* Carteira, cartões e ferramentas */
 .inv-summary { background: linear-gradient(125deg, #131f52, #2948c2); color: #fff; }
 .inv-summary .inv-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.inv-summary .inv-metric:last-child:nth-child(odd) { grid-column: 1/-1; }
 .inv-summary .inv-metric { background: #ffffff0f; padding: .85rem; border-radius: .8rem; }
 .inv-summary :is(.inv-updated, .inv-metric-label, .subtitle) { color: #dce6ff; border-color: #ffffff30; }
 .inv-summary .inv-neutral { color: white; }

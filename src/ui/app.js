@@ -291,6 +291,7 @@ function refreshHistory(transactions) {
   const count = /** @type {HTMLSpanElement} */ (document.getElementById("filter-count"));
   count.textContent = `(${results.length} de ${state.transactions.length})`;
   renderTransactionList({ ...state, transactions: results }, deleteTransaction, startEditTransaction);
+  return results;
 }
 
 /** @returns {Transaction[]} */
@@ -316,7 +317,7 @@ function renderTransactions(refreshBudget = true) {
 
   renderNetWorth(netWorthPanel, state, filters.month, todayIso());
 
-  refreshHistory(transactions);
+  const results = refreshHistory(transactions);
   renderCharts(state, filters);
   renderWidget(state);
   renderRecurring(state, saveSchedule);
@@ -331,7 +332,7 @@ function renderTransactions(refreshBudget = true) {
     budgetError.textContent = "";
     renderBudgets(state, filters.month, saveBudgets);
   }
-  return transactions;
+  return results;
 }
 
 /** @param {AppState} next */

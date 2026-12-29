@@ -13,6 +13,23 @@ export function bindBreakdown(state, matching, month, monthly) {
   const dialog = /** @type {HTMLDialogElement} */ (document.getElementById("breakdown"));
   if (!dialog) return;
   if (dialog.open) dialog.close();
+  // Ativar os atalhos apenas depois que o histórico estiver disponível.
+  for (const [id, key, label] of [
+    ["total-income", "income", "Entradas"],
+    ["total-expense", "account", "Em conta"],
+    ["total-card-bill", "card", "Faturas"],
+  ]) {
+    const value = document.getElementById(id);
+    const tile = value?.parentElement;
+    if (!value || !tile || tile.tagName !== "DIV") continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.breakdown = key;
+    const caption = document.createElement("span");
+    caption.textContent = label + " ↗";
+    button.append(caption, value);
+    tile.replaceWith(button);
+  }
   const groups = new Map([
     ["all", { name: "Saldo do mês", cents: monthly.netBalanceCents }],
     ["income", { name: "Entradas", cents: monthly.incomeCents }],
