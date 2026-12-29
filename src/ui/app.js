@@ -693,6 +693,10 @@ function handleFormSubmit(event) {
 /** @param {AppState} next */
 function initializeState(next) {
   state = next;
+  // Valores digitados para a carteira anterior não pertencem ao backup restaurado.
+  for (const field of document.querySelectorAll("#plan input")) {
+    if (field instanceof window.HTMLInputElement) field.value = "";
+  }
   appAlert.textContent = "";
   form.reset();
   errorEl.textContent = "";
@@ -805,7 +809,9 @@ try {
   });
 
   function resume() {
-    if (!document.hidden && postMonthly()) renderTransactions();
+    if (document.hidden) return;
+    if (postMonthly()) renderTransactions();
+    else refreshPlan();
   }
   window.addEventListener("focus", resume);
   window.addEventListener("pageshow", resume);

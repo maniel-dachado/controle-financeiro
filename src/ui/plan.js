@@ -27,6 +27,10 @@ export function setupPlan(getState, todayIso) {
     date.max = planLimit(today);
     const billCents = readAmount(bill.value);
     const reserveCents = readAmount(reserve.value.trim() || "0");
+    const invalidDate = Boolean(date.value) && !date.validity.valid;
+    date.setAttribute("aria-invalid", String(invalidDate));
+    bill.setAttribute("aria-invalid", String(Boolean(bill.value.trim()) && billCents === null));
+    reserve.setAttribute("aria-invalid", String(reserveCents === null));
     list.replaceChildren();
     result.replaceChildren();
     const state = getState();
@@ -34,8 +38,20 @@ export function setupPlan(getState, todayIso) {
       result.textContent = "Aguardando os lançamentos.";
       return;
     }
-    if (!date.value || billCents === null || reserveCents === null) {
-      result.textContent = "Escolha a data e informe valores válidos em reais. Use 0 para faturas já pagas.";
+    if (!date.value) {
+      result.textContent = "Escolha a data até a qual deseja planejar.";
+      return;
+    }
+    if (invalidDate) {
+      result.textContent = `Escolha uma data de ${formatDateBr(date.min)} a ${formatDateBr(date.max)}.`;
+      return;
+    }
+    if (billCents === null) {
+      result.textContent = "Informe o valor das faturas em reais. Digite 0 se não houver faturas a pagar.";
+      return;
+    }
+    if (reserveCents === null) {
+      result.textContent = "Informe um valor válido em reais para a reserva.";
       return;
     }
     try {
@@ -51,7 +67,7 @@ export function setupPlan(getState, todayIso) {
         const line = document.createElement("div");
         const value = document.createElement("b");
         value.textContent = formatCents(cents);
-        line.append(label, value);
+        line.append(label + " ", value);
         result.append(line);
       }
       const total = document.createElement("strong");

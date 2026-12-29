@@ -16,9 +16,15 @@ for (const width of [390, 1280]) {
     assert.match(await page.innerText("#plan-result"), /Déficit estimado.*50,25/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.fill("#plan-reserve", "-1");
+    assert.equal(await page.getAttribute("#plan-reserve", "aria-invalid"), "true");
     assert.doesNotMatch(await page.innerText("#plan-result"), /Déficit/);
     await page.fill("#plan-reserve", "0");
+    assert.equal(await page.getAttribute("#plan-reserve", "aria-invalid"), "false");
     assert.match(await page.innerText("#plan-result"), /Sobra estimada.*0,00/);
+    await page.clock.setFixedTime(new Date("2026-03-01T15:00:00Z"));
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    assert.equal(await page.getAttribute("#plan-date", "aria-invalid"), "true");
+    assert.doesNotMatch(await page.innerText("#plan-result"), /Sobra estimada/);
     assert.equal(await snapshot(), before);
   });
 }

@@ -11,7 +11,7 @@ function checked(cents) {
 export function planLimit(today) {
   const date = new Date(today + "T00:00:00Z");
   date.setUTCDate(date.getUTCDate() + 365);
-  return date.toISOString().slice(0, 10);
+  return date.getUTCFullYear() > 9999 ? "9999-12-31" : date.toISOString().slice(0, 10);
 }
 
 /**
@@ -33,20 +33,32 @@ export function projectCash(state, today, until, billCents, reserveCents) {
 
   const ids = new Set(state.transactions.map(tx => tx.id));
   let counter = 0;
-  const preview = applyDue(state, until, () => {
+  const metadata = () => {
     let id;
     do { id = "preview-" + counter++; } while (ids.has(id));
     return { id, createdAt: today + "T00:00:00.000Z" };
-  });
+  };
 
-  let cashCents = 0;
+  const income = applyDue({
+    ...state,
+    transactions: state.transactions.filter(tx =>
+      tx.type === "income" && tx.paymentMethod !== "credit_card" && tx.date <= today),
+    recurring: state.recurring?.filter(rule => rule.type === "income" && rule.paymentMethod !== "credit_card"),
+  }, today, metadata);
+  const expenses = applyDue({
+    ...state,
+    transactions: state.transactions.filter(tx =>
+      tx.type === "expense" && tx.paymentMethod !== "credit_card" && tx.date <= until),
+    recurring: state.recurring?.filter(rule => rule.type === "expense" && rule.paymentMethod !== "credit_card"),
+  }, until, metadata);
+
+  let cashCents = income.transactions.reduce((sum, tx) => checked(sum + tx.amountCents), 0);
   let scheduledCents = 0;
   const items = [];
-  for (const tx of preview.transactions) {
-    if (tx.paymentMethod === "credit_card" || tx.date > until) continue;
+  for (const tx of expenses.transactions) {
     if (tx.date <= today) {
-      cashCents = checked(cashCents + (tx.type === "income" ? tx.amountCents : -tx.amountCents));
-    } else if (tx.type === "expense") {
+      cashCents = checked(cashCents - tx.amountCents);
+    } else {
       scheduledCents = checked(scheduledCents + tx.amountCents);
       items.push(tx);
     }
