@@ -1,3 +1,16 @@
+.plan { margin-block: 1rem; }
+.plan summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+.plan p { color: var(--muted); font-size: .92rem; line-height: 1.55; }
+.plan-fields { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.plan-fields label { display: grid; gap: .4rem; min-width: 0; }
+.plan-fields input { min-width: 0; width: 100%; }
+#plan-result { background: var(--surface-2); padding: 1rem; border-radius: 1rem; overflow-wrap: anywhere; }
+#plan-result div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+#plan-result strong { display: block; margin-top: .7rem; font-size: 1.3rem; }
+#plan-result strong:not(.expense) { color: var(--text); }
+#plan-items { overflow-wrap: anywhere; padding-left: 1.2rem; }
+#plan-items:empty { display: none; }
+
 :root {
   --bg: #faf9f3;
   --surface: #ffffff;

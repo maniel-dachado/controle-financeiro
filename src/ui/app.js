@@ -28,6 +28,7 @@ import { renderRecurring } from "./recurring.js";
 import { setupWidget, renderWidget } from "./widget.js";
 import { initThemeEarly, setupThemeToggle } from "./theme.js";
 import { renderNetWorth } from "./net-worth.js";
+import { setupPlan } from "./plan.js";
 import { mountAuthPanel } from "./auth.js";
 import { mountInvestmentsPanel } from "./investments.js";
 import { mountCardsPanel } from "./cards.js";
@@ -95,6 +96,7 @@ let state;
 /** @type {string | null} */
 let editingId = null;
 let stateReady = false;
+const refreshPlan = setupPlan(() => state, todayIso);
 let clearPhoto = () => {};
 let refreshQuickEntry = () => {};
 let resetCsv = () => {};
@@ -303,6 +305,7 @@ function renderTransactions(refreshBudget = true) {
   if (balanceEl) balanceEl.textContent = formatCents(monthly.netBalanceCents);
 
   renderNetWorth(netWorthPanel, state, filters.month, todayIso());
+  refreshPlan();
 
   const count = /** @type {HTMLSpanElement} */ (document.getElementById("filter-count"));
   count.textContent = `(${transactions.length} de ${state.transactions.length})`;
@@ -690,6 +693,10 @@ function handleFormSubmit(event) {
 /** @param {AppState} next */
 function initializeState(next) {
   state = next;
+  // Valores digitados para a carteira anterior não pertencem ao backup restaurado.
+  for (const field of document.querySelectorAll("#plan input")) {
+    if (field instanceof window.HTMLInputElement) field.value = "";
+  }
   appAlert.textContent = "";
   form.reset();
   errorEl.textContent = "";
@@ -802,7 +809,9 @@ try {
   });
 
   function resume() {
-    if (!document.hidden && postMonthly()) renderTransactions();
+    if (document.hidden) return;
+    if (postMonthly()) renderTransactions();
+    else refreshPlan();
   }
   window.addEventListener("focus", resume);
   window.addEventListener("pageshow", resume);

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saldo • Simulação do mês</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f0;color:#173934;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header{max-width:1080px;margin:auto;padding:24px}
+header,.row,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid #d6ded9}header strong{font-size:24px;letter-spacing:-1px}
+.logo{display:inline-block;background:#154d43;color:#d5fa89;padding:0 9px;border-radius:10px;margin-right:8px}
+small,.muted{font-size:14px;color:#536965}h1{font-size:clamp(28px,4vw,40px);letter-spacing:-1.4px;margin:8px 0 22px}h2{font-size:19px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:1.18fr 1fr;gap:20px;align-items:start}
+section{background:white;border:1px solid #dce3de;border-radius:22px;padding:26px;margin-bottom:18px}
+.hero{background:#103f37;color:white;border:none}.hero small{color:#c2dcd3}
+#total{font-size:clamp(34px,5vw,52px);font-weight:600;letter-spacing:-2px;color:#d4fa8f}
+.bar{display:flex;gap:3px;height:12px;margin:22px 0 16px;overflow:hidden;border-radius:8px}
+.bar i{background:#d4fa8f}.bar i+i{background:#79b9ae}.bar i:last-child{background:#d5dcd9}
+.line{padding:13px 0;border-top:1px solid #e5ebe7}.hero .line{border-color:#376258}
+b{white-space:nowrap}summary,button{cursor:pointer}summary{padding:8px 0 12px;font-weight:600}
+button{border:none;background:#114a40;color:white;border-radius:12px;padding:13px 16px;font:600 14px system-ui}
+.secondary{background:#e7efec;color:#16453e}button:hover{filter:brightness(.92)}button:focus-visible,summary:focus-visible{outline:3px solid #eaa329}
+.tag{font-size:13px;font-weight:650;background:#fff0cf;color:#774000;padding:5px 10px;border-radius:10px;display:inline-block}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+p{margin:10px 0 18px}footer{text-align:center;font-size:13px;color:#536965;padding-bottom:22px}
+@media(max-width:760px){.grid{display:block}header,main{padding:16px}section{padding:20px}body{font-size:15px}header strong{font-size:20px}}
+</style>
+<header><strong><span class="logo">↗</span>Saldo</strong><button id="hide" class="secondary">Ocultar valores</button></header>
+<main>
+<small>SIMULAÇÃO &nbsp; / &nbsp; 12 DE MAIO &nbsp; · &nbsp; DADOS FICTÍCIOS</small>
+<h1>Seu mês até o dia 30</h1>
+<div class="grid"><div>
+<section class="hero">
+<strong>Disponível até 30 de maio</strong>
+<div id="total" aria-live="polite"></div>
+<small id="note"></small>
+<div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<details open><summary>Como chegamos a esse valor?</summary>
+<div class="line">Caixa confirmado <b data-v="430000"></b></div>
+<div class="line">Aluguel · 15 mai <b data-v="-120000"></b></div>
+<div class="line">Fatura restante · 22 mai <b data-v="-40000"></b></div>
+<div class="line" id="extra">Previsão · 14 mai <b data-v="-12000"></b></div>
+<div class="line">Reserva protegida <b data-v="-50000"></b></div>
+</details>
+</section>
+<section><h2>Contas conectadas</h2>
+<div class="line"><div>Banco A<br><small>Conta corrente · 10h32</small></div><b data-v="310000"></b></div>
+<div class="line"><div>Banco B<br><small>Conta digital · 10h28</small></div><b data-v="120000"></b></div>
+<details><summary>Ver fatura do Banco B</summary>Compras de <b data-v="60000"></b> e pagamento de <b data-v="20000"></b>. Só o restante entra na projeção.</details>
+</section></div><div>
+<section><span class="tag" id="state">1 item para revisar</span>
+<h2 style="margin-top:14px">A internet já foi paga?</h2>
+<div class="line"><div>Débito no Banco A<br><small>12 mai · já saiu do caixa</small></div><b data-v="12000"></b></div>
+<div class="line"><div>Internet · manual<br><small>14 mai · previsão</small></div><b data-v="12000"></b></div>
+<p id="message" aria-live="polite"></p>
+<div class="actions"><button id="match">Vincular registros</button><button class="secondary" id="keep">Manter separados</button><button id="undo">Desfazer</button></div>
+</section>
+<section><h2>Carteira · Corretora C</h2>
+<div class="row"><strong style="font-size:25px" data-v="650000"></strong><span class="tag">Atraso de 15 min</span></div>
+<p class="muted">Posição de 11 mai · Preços de 12 mai às 10h17. Fora do disponível deste mês.</p>
+<details><summary>Conferir ativos</summary>
+<div class="line">Fundo Alfa · 100 cotas <b data-v="400000"></b></div>
+<div class="line">Ação Beta · 50 ações <b data-v="250000"></b></div>
+<small>Preços simulados. Última atualização da tela às 10h32.</small>
+</details></section>
+</div></div>
+<footer>Protótipo local · Recarregue para reiniciar · Nenhum banco conectado</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+let decision='',hidden=false
+const money=c=>hidden?'••••':(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+function render(){
+ const linked=decision==='match', pending=decision===''
+ const bills=160000+(linked?0:12000), free=430000-bills-50000
+ el('total').textContent=money(free)
+ el('extra').style.display=linked?'none':'flex'
+ el('state').textContent=pending?'1 item para revisar':linked?'Registros vinculados':'Registros separados'
+ el('note').textContent=pending?'Estimativa com uma previsão a confirmar.':'Próximo recebimento previsto para 31 de maio.'
+ el('message').textContent=pending?'Se for o mesmo pagamento, vincule os registros. O disponível passa para '+money(220000)+'.':linked?'O débito cobre a previsão. Os dois registros foram preservados.':'A previsão continua nos compromissos do mês.'
+ el('match').hidden=el('keep').hidden=!pending
+ el('undo').hidden=pending
+ el('hide').textContent=hidden?'Exibir valores':'Ocultar valores'
+ document.querySelectorAll('[data-v]').forEach(e=>e.textContent=money(Number(e.dataset.v)))
+ document.querySelectorAll('.bar i').forEach((e,i)=>e.style.flex=hidden?1:[free,bills,50000][i])
+}
+for(const id of ['match','keep','undo'])el(id).onclick=()=>{decision=id==='undo'?'':id;render();el(decision?'undo':'match').focus()}
+el('hide').onclick=()=>{hidden=!hidden;render()}
+render()
+</script>
+</html>
