@@ -1,53 +1,53 @@
 :root {
-  --bg: #faf9f3;
+  --bg: #f3f6fb;
   --surface: #ffffff;
-  --surface-2: #f3f6f2;
-  --surface-border: #dce5dd;
+  --surface-2: #f5f7fc;
+  --surface-border: #e0e6f0;
   --border: var(--surface-border);
-  --input-border: #b9cdc3;
-  --text: #133e38;
-  --muted: #546961;
-  --accent: #086354;
-  --accent-text: #faf9f3;
-  --mint: #d8f6e5;
-  --income: #087355;
-  --expense: #b0432e;
-  --expense-soft: #ffeadf;
+  --input-border: #cdd6e5;
+  --text: #14203b;
+  --muted: #576682;
+  --accent: #284bda;
+  --accent-text: #ffffff;
+  --mint: #e6ecff;
+  --income: #087956;
+  --expense: #b33145;
+  --expense-soft: #ffe9ed;
   --alert-bg: #ffede7;
   --photo-soft: #e9eeff;
   --photo-fg: #354b81;
-  --btn-hover: #f4f9f6;
+  --btn-hover: #eef2ff;
   --warn-text: #8c510b;
-  --nw-account: #086354;
-  --nw-investments: #2563a8;
+  --nw-account: #284bda;
+  --nw-investments: #0e967a;
   --nw-card: #c24c35;
-  --card-shadow: 0 4px 12px #1e463a08;
-  --radius: 20px;
+  --card-shadow: 0 3px 10px #162d5b05;
+  --radius: 18px;
   color-scheme: light;
   accent-color: var(--accent);
 }
 
 :root[data-theme="dark"] {
-  --bg: #0e1716;
-  --surface: #152220;
-  --surface-2: #1c2c29;
-  --surface-border: #2a3f3b;
+  --bg: #0d1425;
+  --surface: #151f35;
+  --surface-2: #1c2a44;
+  --surface-border: #2b3955;
   --border: var(--surface-border);
-  --input-border: #3a544f;
-  --text: #e7f2ef;
-  --muted: #9eb4ae;
-  --accent: #4dd4a5;
-  --accent-text: #07221b;
-  --mint: #1d3c34;
+  --input-border: #435577;
+  --text: #eaf0ff;
+  --muted: #a5b6d5;
+  --accent: #a2baff;
+  --accent-text: #101a36;
+  --mint: #223765;
   --income: #6ce5b6;
   --expense: #ff9a85;
   --expense-soft: #3a2320;
   --alert-bg: #3b221e;
   --photo-soft: #1f2b46;
   --photo-fg: #a9c1ff;
-  --btn-hover: #213430;
+  --btn-hover: #203458;
   --warn-text: #f3bd68;
-  --nw-account: #4dd4a5;
+  --nw-account: #a2baff;
   --nw-investments: #6ea8ff;
   --nw-card: #ff8c75;
   --card-shadow: 0 6px 18px #00000040;
@@ -77,7 +77,7 @@ body {
 .topbar, .brand, .tabbar, .tabbar a, .header-actions { display: flex; align-items: center; gap: .55rem; }
 .topbar { min-height: 5rem; justify-content: space-between; gap: .85rem; flex-wrap: wrap; padding-block: .75rem; }
 .brand { font-size: 1.15rem; font-weight: 750; letter-spacing: -.04em; white-space: nowrap; }
-.brand svg { width: 2.35rem; flex-shrink: 0; }
+
 .header-actions { gap: .45rem; flex-shrink: 0; }
 .tabbar a {
   padding: .65rem .78rem;
@@ -268,16 +268,15 @@ main { padding-block: 2rem 4rem; }
   isolation: isolate;
   overflow: hidden;
   color: #ecfff6;
-  background: linear-gradient(110deg, #07433d, #07574d 65%, #137369);
+  background: linear-gradient(118deg, #131f52, #213fba 70%, #315ee9);
   border-radius: var(--radius);
   padding: clamp(1.25rem, 3vw, 1.8rem);
   font-size: .95rem;
 }
 :root[data-theme="dark"] .balance {
-  background: linear-gradient(110deg, #092c28, #0d3d37 65%, #13554d);
-  border: 1px solid #24574e;
+  background: linear-gradient(118deg, #192950, #243ca3 70%, #254cc7);
+  border: 1px solid #3554a4;
 }
-.waves { position: absolute; z-index: -1; stroke: #9effdd48; width: 50%; top: -2rem; right: -5%; }
 .card-value { display: block; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 #total-balance { font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.045em; }
 .totals {

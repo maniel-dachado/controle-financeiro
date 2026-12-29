@@ -5,7 +5,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#faf9f3" />
+    <meta name="theme-color" content="#f3f6fb" />
     <title>Controle Financeiro Pessoal</title>
     <link rel="stylesheet" href="./src/styles/main.css" />
     <link rel="stylesheet" href="./src/styles/quick-entry.css" />
@@ -16,13 +16,14 @@
     <link rel="stylesheet" href="./src/styles/auth.css" />
     <link rel="stylesheet" href="./src/styles/investments.css" />
     <link rel="stylesheet" href="./src/styles/cards.css" />
+    <link rel="stylesheet" href="./src/styles/workspace.css" />
   </head>
   <body>
     <header class="masthead">
       <div class="container topbar">
         <span class="brand">
-          <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#064c45"/><path d="M9 29v-9l7-4v13zm10 0V13l7-4v20z" fill="#aef5ce"/><path d="M29 29V18l4-2v13z" fill="#fff"/></svg>
-          Controle Financeiro
+          <img src="./icon.svg" alt="" width="38" height="38" />
+          <span>Controle <b>Financeiro</b></span>
         </span>
         <nav class="tabbar" aria-label="Navegação principal">
           <a href="#home" data-tab="home" aria-current="page"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3Z"/></svg>Início</a>
@@ -39,14 +40,22 @@
       </div>
     </header>
     <main class="container" data-active="home">
-      <h1 id="page-title" tabindex="-1">Visão geral</h1>
+      <div class="page-heading">
+        <h1 id="page-title" tabindex="-1">Visão geral</h1>
+        <button type="button" id="jump-entry">＋ Novo lançamento</button>
+      </div>
       <div id="app-alert" role="alert"></div>
 
       <section class="card filters" aria-label="Filtros">
         <fieldset disabled data-requires-state aria-label="Filtros do resumo e do histórico">
-          <label>Mês
-            <input id="filter-month" type="month" required placeholder="AAAA-MM" aria-describedby="filter-error" />
-          </label>
+          <div class="period">
+            <label for="filter-month">Mês</label>
+            <div>
+              <button type="button" aria-label="Mês anterior" id="previous-month">‹</button>
+              <input id="filter-month" type="month" required placeholder="AAAA-MM" aria-describedby="filter-error" />
+              <button type="button" aria-label="Próximo mês" id="next-month">›</button>
+            </div>
+          </div>
           <label>Tipo
             <select id="filter-type">
               <option value="">Todos</option>
@@ -63,21 +72,41 @@
       </section>
 
       <section data-panel="home" aria-label="Resumo financeiro do mês">
-        <div id="net-worth-panel"></div>
         <div class="overview">
           <article class="balance">
-            <svg aria-hidden="true" class="waves" viewBox="0 0 300 180" fill="none">
-              <defs><path id="wave" d="M0 140C90 130 30 0 160 45S250 60 310 0"/></defs>
-              <use href="#wave"/><use href="#wave" y="9"/><use href="#wave" y="18"/><use href="#wave" y="27"/><use href="#wave" y="36"/><use href="#wave" y="45"/><use href="#wave" y="54"/><use href="#wave" y="63"/><use href="#wave" y="72"/>
+            <svg class="ribbons" viewBox="0 0 400 220" aria-hidden="true" fill="none">
+              <defs><path id="curve" d="M-15 219 Q68 224 123 106 T276 70 T420 14"/></defs>
+              <use href="#curve" transform="translate(0 0) rotate(0.0 200 105)"/>
+              <use href="#curve" transform="translate(4 3) rotate(-0.55 200 105)"/>
+              <use href="#curve" transform="translate(8 6) rotate(-1.1 200 105)"/>
+              <use href="#curve" transform="translate(12 9) rotate(-1.6500000000000001 200 105)"/>
+              <use href="#curve" transform="translate(16 12) rotate(-2.2 200 105)"/>
+              <use href="#curve" transform="translate(20 15) rotate(-2.75 200 105)"/>
+              <use href="#curve" transform="translate(24 18) rotate(-3.3000000000000003 200 105)"/>
+              <use href="#curve" transform="translate(28 21) rotate(-3.8500000000000005 200 105)"/>
+              <use href="#curve" transform="translate(32 24) rotate(-4.4 200 105)"/>
+              <use href="#curve" transform="translate(36 27) rotate(-4.95 200 105)"/>
+              <use href="#curve" transform="translate(40 30) rotate(-5.5 200 105)"/>
+              <use href="#curve" transform="translate(44 33) rotate(-6.050000000000001 200 105)"/>
+              <use href="#curve" transform="translate(48 36) rotate(-6.6000000000000005 200 105)"/>
+              <use href="#curve" transform="translate(52 39) rotate(-7.15 200 105)"/>
+              <use href="#curve" transform="translate(56 42) rotate(-7.700000000000001 200 105)"/>
+              <use href="#curve" transform="translate(60 45) rotate(-8.25 200 105)"/>
+              <use href="#curve" transform="translate(64 48) rotate(-8.8 200 105)"/>
+              <use href="#curve" transform="translate(68 51) rotate(-9.350000000000001 200 105)"/>
             </svg>
-            <span>Saldo do mês</span>
+            <div class="balance-heading">
+              <span>Saldo do mês</span>
+              <button type="button" data-breakdown="all">Ver cálculo ↗</button>
+            </div>
             <strong class="card-value" id="total-balance">—</strong>
             <div class="totals">
-              <div><span>↙ Entradas</span><strong class="card-value" id="total-income">—</strong></div>
-              <div><span>↗ Saídas em conta</span><strong class="card-value" id="total-expense">—</strong></div>
-              <div><span>▣ Fatura cartão (mês)</span><strong class="card-value" id="total-card-bill">—</strong></div>
+              <button type="button" data-breakdown="income"><span>Entradas ↗</span><strong class="card-value" id="total-income">—</strong></button>
+              <button type="button" data-breakdown="account"><span>Em conta ↗</span><strong class="card-value" id="total-expense">—</strong></button>
+              <button type="button" data-breakdown="card"><span>Faturas ↗</span><strong class="card-value" id="total-card-bill">—</strong></button>
             </div>
           </article>
+          <div id="net-worth-panel"></div>
           <fieldset class="card shortcuts" data-requires-state disabled aria-labelledby="action-title">
             <h2 id="action-title">Lançamento rápido</h2>
             <button type="button" data-action="income"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M5 7v12h12"/></svg>Entrada</button>
@@ -153,6 +182,7 @@
       </div>
       <section class="card history" data-panel="history" hidden aria-labelledby="history-title">
         <h2 id="history-title">Histórico de lançamentos <span id="filter-count" role="status"></span></h2>
+        <input type="search" id="history-search" aria-label="Buscar no histórico" placeholder="Buscar por descrição ou categoria" />
         <p role="status" id="history-status"></p>
         <p role="alert" id="history-error"></p>
         <ul id="tx-list" role="list" aria-labelledby="history-title"></ul>
@@ -172,6 +202,12 @@
       <section data-panel="investments" id="investments-panel" hidden aria-label="Investimentos"></section>
 
       <div data-panel="more" hidden>
+      <nav class="tools-nav" aria-label="Atalhos de configuração">
+        <button type="button" data-section="auth-panel">Conta e nuvem</button>
+        <button type="button" data-section="widget-setup">Widget</button>
+        <button type="button" data-section="csv-title">Importar CSV</button>
+        <button type="button" data-section="backup-title">Backup</button>
+      </nav>
       <div id="auth-panel"></div>
       <div id="widget-setup"></div>
       <section class="card csv-import" aria-labelledby="csv-title">
@@ -221,6 +257,13 @@
         <p id="backup-error" role="alert"></p>
       </section>
       </div>
+        <dialog id="breakdown" aria-labelledby="breakdown-title">
+          <form method="dialog"><button type="submit" autofocus>Fechar</button></form>
+          <h2 id="breakdown-title"></h2>
+          <strong id="breakdown-amount"></strong>
+          <p id="breakdown-note"></p>
+          <ul id="breakdown-items"></ul>
+        </dialog>
     </main>
 
     <script type="module" src="./src/ui/app.js"></script>

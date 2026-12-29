@@ -1,3 +1,5 @@
+import { searchHistory } from "../domain/dashboard.js";
+import { bindBreakdown } from "./breakdown.js";
 /**
  * Camada de UI: conecta eventos do navegador ao `domain` e ao `services`.
  * Nenhuma conta financeira deve ser feita inline aqui — sempre use `src/domain/`.
@@ -282,6 +284,15 @@ function renderCategories() {
   }
 }
 
+/** @param {Transaction[]} transactions */
+function refreshHistory(transactions) {
+  const search = /** @type {HTMLInputElement} */ (document.getElementById("history-search"));
+  const results = searchHistory(transactions, state.categories, search.value);
+  const count = /** @type {HTMLSpanElement} */ (document.getElementById("filter-count"));
+  count.textContent = `(${results.length} de ${state.transactions.length})`;
+  renderTransactionList({ ...state, transactions: results }, deleteTransaction, startEditTransaction);
+}
+
 /** @returns {Transaction[]} */
 function renderTransactions(refreshBudget = true) {
   const filters = readFilters();
@@ -292,6 +303,7 @@ function renderTransactions(refreshBudget = true) {
   });
   const monthly = summarizeMonthlyWithCards(matching, filters.month, getCards());
 
+  bindBreakdown(state, matching, filters.month, monthly);
   const incomeEl = document.getElementById("total-income");
   const expenseEl = document.getElementById("total-expense");
   const cardBillEl = document.getElementById("total-card-bill");
@@ -304,9 +316,7 @@ function renderTransactions(refreshBudget = true) {
 
   renderNetWorth(netWorthPanel, state, filters.month, todayIso());
 
-  const count = /** @type {HTMLSpanElement} */ (document.getElementById("filter-count"));
-  count.textContent = `(${transactions.length} de ${state.transactions.length})`;
-  renderTransactionList({ ...state, transactions }, deleteTransaction, startEditTransaction);
+  refreshHistory(transactions);
   renderCharts(state, filters);
   renderWidget(state);
   renderRecurring(state, saveSchedule);
@@ -715,6 +725,9 @@ function initializeState(next) {
 
 try {
   setupThemeToggle(themeToggleBtn);
+  document.getElementById("history-search")?.addEventListener("input", () => {
+    if (stateReady) refreshHistory(filterTransactions(state.transactions, readFilters()));
+  });
   setupNavigation(() => {
     if (editingId !== null) exitEditMode();
   });
