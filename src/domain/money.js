@@ -10,6 +10,17 @@ const brlFormatter = new Intl.NumberFormat("pt-BR", {
 });
 
 /**
+ * Formata centavos inteiros para edição em campo de texto (sem float).
+ * @param {number} cents
+ * @returns {string}
+ */
+export function formatCentsForInput(cents) {
+  const abs = Math.abs(cents);
+  const digits = String(abs).padStart(3, "0");
+  return `${cents < 0 ? "-" : ""}${digits.slice(0, -2)},${digits.slice(-2)}`;
+}
+
+/**
  * Converte texto digitado em PT-BR (ex.: "1.250,90" ou "45,5") em centavos inteiros.
  * Retorna `null` se for inválido, zero ou negativo.
  * @param {string | number} rawValue

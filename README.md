@@ -1,15 +1,37 @@
 # Controle Financeiro Pessoal
 
-App simples, modular e sem excesso de dependências para controlar entradas, saídas, saldo e orçamento da conta — estruturado para você **aprender engenharia de software real com IA** (vibe coding nível sênior).
+Controle receitas, despesas, cartões de crédito, orçamentos e investimentos pelo navegador. O aplicativo permite cadastrar lançamentos recorrentes, ler comprovantes em português e acompanhar o patrimônio em reais.
+
+[Abrir o aplicativo](https://maniel-dachado.github.io/controle-financeiro/) · [Como contribuir](CONTRIBUTING.md) · [Relatar um problema](https://github.com/maniel-dachado/controle-financeiro/issues)
+
+Você pode usar o aplicativo sem criar conta. Os dados ficam no navegador. Exporte um backup antes de limpar os dados do site ou trocar de aparelho.
 
 ## Como começar
-1. Execute `npm ci` e depois `npm run dev` na raiz do projeto. Abra o endereço local indicado no terminal. Use sempre o mesmo endereço, incluindo porta e nome do host, para acessar o histórico do navegador.
-2. Leia nesta ordem:
+
+Use Git e Node.js 24 LTS com npm.
+
+```sh
+git clone https://github.com/maniel-dachado/controle-financeiro.git
+cd controle-financeiro
+npm ci
+npm run dev
+```
+
+Abra [http://127.0.0.1:8080](http://127.0.0.1:8080). Use sempre o mesmo endereço, incluindo porta e nome do host, para acessar o histórico local.
+
+## Documentação do projeto
+
    - [docs/01-escopo-mvp.md](./docs/01-escopo-mvp.md)
    - [docs/02-arquitetura-e-dados.md](./docs/02-arquitetura-e-dados.md)
    - [docs/03-guia-vibe-coding-senior.md](./docs/03-guia-vibe-coding-senior.md)
    - [docs/04-roadmap-fases.md](./docs/04-roadmap-fases.md)
    - [docs/05-opcoes-persistencia.md](./docs/05-opcoes-persistencia.md)
+
+## Sincronização opcional
+
+Em **Mais → Conta e sincronização na nuvem**, crie sua conta, confirme o e-mail e entre. O projeto Supabase já vem configurado no site. Os lançamentos continuam no navegador até você usar **Enviar para a nuvem**. Em outro dispositivo, entre na mesma conta e escolha **Buscar da nuvem**. A sincronização substitui a cópia de destino inteira. Exporte um backup antes de substituir dados que deseja preservar.
+
+Em **Investimentos**, entre na conta para consultar PETR4, VALE3, ITUB4 e MGLU3. As demais ações dependem da configuração de um token no servidor. Veja o [guia do Supabase](./supabase/README.md).
 
 ## Uso diário
 
@@ -44,7 +66,7 @@ Use UTF-8 com cabeçalho `data;descricao;valor;categoria;tipo`. As colunas `cate
 
 No exemplo, a entrada de trabalho freelance vem como “Outros”. Como essa categoria padrão é de saída, a prévia sugere “Renda Extra”. Confira a sugestão antes de confirmar.
 
-## Fase 5 — Verificação de tipos e testes
+## Verificação de tipos e testes
 
 Use **Node.js 22.16 ou superior** com npm para as verificações de desenvolvimento. O navegador executa os módulos JavaScript diretamente. Os contratos TypeScript e as ferramentas de teste ficam fora da execução do app.
 
@@ -52,10 +74,11 @@ Na raiz do projeto, execute `npm ci` para instalar as versões registradas no ar
 
 | Comando | O que verifica |
 | --- | --- |
-| `npm run check` | Confere os tipos e, se a checagem passar, executa toda a suíte. |
+| `npm run check` | Confere os tipos e executa os testes locais do Node.js. |
 | `npm run typecheck` | O TypeScript confere o JavaScript e as anotações JSDoc em `src/` com `checkJs`, sem gerar arquivos. |
 | `npm run test:unit` | Regras financeiras, persistência, backup e importação CSV. |
-| `npm test` | Toda a suíte, incluindo a integração da interface em um DOM simulado pelo jsdom. |
+| `npm test` | Testes locais, incluindo a integração da interface em um DOM simulado pelo jsdom. |
+| `npm run test:browser` | Testes no navegador, com servidor iniciado conforme o [guia de contribuição](CONTRIBUTING.md). |
 
 Consulte os [cenários de teste](./tests/casos-de-teste.md) para conferir o comportamento esperado e as verificações manuais. As [opções de persistência](./docs/05-opcoes-persistencia.md) registram alternativas para a evolução do armazenamento local.
 

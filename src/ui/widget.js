@@ -1,4 +1,4 @@
-import { filterTransactions, summarizeTransactions } from "../domain/ledger.js";
+import { summarizeMonthlyWithCards } from "../domain/ledger.js";
 import { formatCents } from "../domain/money.js";
 import { showTab } from "./navigation.js";
 import { serializeCurrentState, StorageConflictError } from "../services/storage.js";
@@ -21,7 +21,7 @@ function downloadSummary(status) {
     serializeCurrentState(current);
     const now = new Date();
     const month = localMonth(now);
-    const { balanceCents } = summarizeTransactions(filterTransactions(current.transactions, { month }));
+    const { netBalanceCents: balanceCents } = summarizeMonthlyWithCards(current.transactions, month, current.cards);
     const { protocol, origin, pathname } = window.location;
     const summary = {
       schemaVersion: 1, kind: "finance-widget", month, balanceCents, updatedAt: now.toISOString(),
@@ -83,7 +83,7 @@ export function renderWidget(state) {
   try {
     // Um painel aberto há algum tempo pode estar defasado em relação a outra aba.
     serializeCurrentState(state);
-    balance.textContent = formatCents(summarizeTransactions(filterTransactions(state.transactions, { month })).balanceCents);
+    balance.textContent = formatCents(summarizeMonthlyWithCards(state.transactions, month, state.cards).netBalanceCents);
   } catch (error) {
     balance.textContent = error instanceof StorageConflictError
       ? "Dados alterados. Recarregue a página."

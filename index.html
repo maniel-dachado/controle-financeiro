@@ -13,6 +13,9 @@
     <link rel="stylesheet" href="./src/styles/photo.css" />
     <link rel="stylesheet" href="./src/styles/recurring.css" />
     <link rel="stylesheet" href="./src/styles/widget.css" />
+    <link rel="stylesheet" href="./src/styles/auth.css" />
+    <link rel="stylesheet" href="./src/styles/investments.css" />
+    <link rel="stylesheet" href="./src/styles/cards.css" />
   </head>
   <body>
     <header class="masthead">
@@ -26,8 +29,13 @@
           <a href="#entry" data-tab="entry"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Lançar</a>
           <a href="#history" data-tab="history"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7m8-10v5l4 2"/></svg>Histórico</a>
           <a href="#budgets" data-tab="budgets"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3a9 9 0 1 0 11 11H10ZM14 3v7h7a9 9 0 0 0-7-7Z"/></svg>Orçamento</a>
+          <a href="#investments" data-tab="investments"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Investimentos</a>
           <a href="#more" data-tab="more"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>Mais</a>
         </nav>
+        <div class="header-actions">
+          <button id="auth-header-status" class="auth-header-status" type="button" data-connected="false">Modo local</button>
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Alternar para tema escuro"></button>
+        </div>
       </div>
     </header>
     <main class="container" data-active="home">
@@ -54,18 +62,20 @@
         <p id="filter-error" role="alert"></p>
       </section>
 
-      <section data-panel="home" aria-label="Resumo dos lançamentos filtrados">
+      <section data-panel="home" aria-label="Resumo financeiro do mês">
+        <div id="net-worth-panel"></div>
         <div class="overview">
           <article class="balance">
             <svg aria-hidden="true" class="waves" viewBox="0 0 300 180" fill="none">
               <defs><path id="wave" d="M0 140C90 130 30 0 160 45S250 60 310 0"/></defs>
               <use href="#wave"/><use href="#wave" y="9"/><use href="#wave" y="18"/><use href="#wave" y="27"/><use href="#wave" y="36"/><use href="#wave" y="45"/><use href="#wave" y="54"/><use href="#wave" y="63"/><use href="#wave" y="72"/>
             </svg>
-            <span>Saldo do período</span>
+            <span>Saldo do mês</span>
             <strong class="card-value" id="total-balance">—</strong>
             <div class="totals">
               <div><span>↙ Entradas</span><strong class="card-value" id="total-income">—</strong></div>
-              <div><span>↗ Saídas</span><strong class="card-value" id="total-expense">—</strong></div>
+              <div><span>↗ Saídas em conta</span><strong class="card-value" id="total-expense">—</strong></div>
+              <div><span>▣ Fatura cartão (mês)</span><strong class="card-value" id="total-card-bill">—</strong></div>
             </div>
           </article>
           <fieldset class="card shortcuts" data-requires-state disabled aria-labelledby="action-title">
@@ -76,11 +86,16 @@
           </fieldset>
         </div>
         <div id="charts"></div>
+        <div id="cards-panel"></div>
       </section>
 
       <div data-panel="entry" hidden>
       <section class="card" aria-labelledby="tx-title">
         <h2 id="tx-title">Novo lançamento</h2>
+        <div id="tx-edit-banner" class="edit-banner" role="status" hidden>
+          <span>Editando lançamento</span>
+          <button type="button" id="tx-cancel-edit">Cancelar edição</button>
+        </div>
         <div id="quick-entry"></div>
         <div id="photo-entry"></div>
         <form id="tx-form" autocomplete="off">
@@ -102,9 +117,32 @@
             </div>
             <label>Descrição <input name="description" placeholder="Ex. Mercado" required /></label>
             <label>Categoria <select name="categoryId" required></select></label>
-            <label>Conta <select name="accountId" required></select></label>
-            <label class="repeat"><input type="checkbox" name="monthly" /> Registrar automaticamente todo mês ao abrir o app</label>
-            <button type="submit">Salvar lançamento</button>
+            <label>Forma de pagamento
+              <select name="paymentMethod" required>
+                <option value="account">Conta</option>
+                <option value="credit_card">Cartão de crédito</option>
+              </select>
+            </label>
+            <label id="tx-card-field" hidden>Cartão
+              <select name="cardId" disabled></select>
+              <small id="tx-statement-preview" class="field-hint"></small>
+            </label>
+            <details id="category-creator" class="inline-category">
+              <summary>+ Criar categoria personalizada</summary>
+              <div class="inline-category-row">
+                <label>Nova categoria
+                  <input id="new-category-name" type="text" placeholder="Ex. Pets, Educação…" maxlength="48" />
+                </label>
+                <button id="create-category-btn" type="button">Criar categoria</button>
+              </div>
+              <p id="new-category-error" role="alert"></p>
+            </details>
+            <label class="repeat" id="tx-repeat-label"><input type="checkbox" name="monthly" /> Registrar automaticamente todo mês ao abrir o app</label>
+            <label class="repeat-duration" id="tx-duration-field" hidden>Por quantos meses? (vazio = contínuo)
+              <input name="totalMonths" type="number" min="1" step="1" inputmode="numeric" placeholder="Contínuo" />
+              <small id="tx-end-month-preview" class="field-hint"></small>
+            </label>
+            <button type="submit" id="tx-submit-btn">Salvar lançamento</button>
           </fieldset>
           <p role="alert" id="tx-error"></p>
           <p role="status" id="tx-status">Carregando lançamentos…</p>
@@ -131,7 +169,10 @@
         </fieldset>
       </section>
 
+      <section data-panel="investments" id="investments-panel" hidden aria-label="Investimentos"></section>
+
       <div data-panel="more" hidden>
+      <div id="auth-panel"></div>
       <div id="widget-setup"></div>
       <section class="card csv-import" aria-labelledby="csv-title">
         <h2 id="csv-title">Importar lançamentos de um CSV</h2>

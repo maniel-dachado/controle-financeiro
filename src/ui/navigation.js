@@ -3,17 +3,18 @@ const titles = new Map([
   ["entry", "Lançar"],
   ["history", "Histórico"],
   ["budgets", "Orçamento"],
+  ["investments", "Investimentos"],
   ["more", "Mais opções"],
 ]);
 
 export function refreshShortcuts() {
-    const type = /** @type {HTMLSelectElement} */ (document.querySelector('#tx-form [name="type"]'));
-    document.querySelectorAll(".shortcuts button").forEach((button) => {
-      const action = button.getAttribute("data-action");
-      if (action === "photo") return;
-      const available = Array.from(type.options).some((o) => o.value === action && !o.disabled);
-      button.toggleAttribute("disabled", !available);
-    });
+  const type = /** @type {HTMLSelectElement} */ (document.querySelector('#tx-form [name="type"]'));
+  document.querySelectorAll(".shortcuts button").forEach((button) => {
+    const action = button.getAttribute("data-action");
+    if (action === "photo") return;
+    const available = Array.from(type.options).some((o) => o.value === action && !o.disabled);
+    button.toggleAttribute("disabled", !available);
+  });
 }
 
 /** @param {string} id */
@@ -43,7 +44,8 @@ export function showTab(id) {
   document.documentElement.scrollTop = 0;
 }
 
-export function setupNavigation() {
+/** @param {() => void} [beforeNewEntry] */
+export function setupNavigation(beforeNewEntry) {
   const fromHash = () => activate(window.location.hash.slice(1));
   fromHash();
   window.addEventListener("hashchange", fromHash);
@@ -59,6 +61,7 @@ export function setupNavigation() {
   document.querySelectorAll(".shortcuts button").forEach((button) => {
     const action = button.getAttribute("data-action");
     button.addEventListener("click", () => {
+      beforeNewEntry?.();
       showTab("entry");
       if (action === "photo") {
         document.getElementById("photo-input")?.click();

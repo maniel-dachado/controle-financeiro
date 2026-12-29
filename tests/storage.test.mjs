@@ -87,6 +87,26 @@ test("soma insegura é rejeitada mesmo com lançamentos individuais válidos", (
   assert.throws(() => exportStateJson(unsafe));
 });
 
+test("backup bloqueia carteira cuja soma excede o limite de centavos", () => {
+  const asset = {
+    symbol: "EXEMPLO", name: "Exemplo", assetClass: "other", quantity: 1, avgCostCents: 100,
+    currentPriceCents: Number.MAX_SAFE_INTEGER, quoteSource: "manual", purchaseDate: "2026-01-01",
+  };
+  const overflow = { ...state, investments: [{ ...asset, id: "a1" }, { ...asset, id: "a2" }] };
+  assert.throws(() => parseBackupJson(JSON.stringify(overflow)), RangeError);
+  assert.throws(() => exportStateJson(overflow), RangeError);
+});
+
+test("compra antiga sem fatura salva precisa ter fechamento calculável", () => {
+  const card = { id: "c1", name: "Exemplo", limitCents: 5000, closingDay: 15, dueDay: 21, active: true };
+  const purchase = { ...tx, paymentMethod: "credit_card", cardId: card.id, date: "9999-12-31" };
+  const backup = { ...state, cards: [card], transactions: [purchase] };
+  assert.equal(parseBackupJson(JSON.stringify(backup)).rejectedCount, 1);
+  assert.throws(() => exportStateJson(backup));
+  purchase.date = "9999-12-15";
+  assert.equal(parseBackupJson(JSON.stringify(backup)).rejectedCount, 0);
+});
+
 test("cadastro e exclusão sobrevivem à recarga e preservam o orçamento", (t) => {
   memoryStorage(t);
   assert.deepEqual(loadState(), createEmptyState());

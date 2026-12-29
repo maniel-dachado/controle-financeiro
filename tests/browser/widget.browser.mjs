@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { openSite } from "./session.mjs";
 
 test("Painel compacto no celular, privacidade e atalho de entrada", async t => {
-  const page = await openSite(t, 375, 812, "/?widget=1");
+  const page = await openSite(t, 375, 812, "?widget=1");
   const balance = page.locator("#widget-panel strong").first();
   assert.match(await balance.innerText(), /•••/);
   await page.tap("#widget-toggle");

@@ -1,0 +1,7 @@
+project_id = "controle-financeiro"
+
+[functions.market-quotes]
+enabled = true
+entrypoint = "./functions/market-quotes/index.ts"
+# O navegador envia o JWT do usuário em Authorization e a chave pública em apikey.
+verify_jwt = true

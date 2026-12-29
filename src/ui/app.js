@@ -3,33 +3,57 @@
  * Nenhuma conta financeira deve ser feita inline aqui — sempre use `src/domain/`.
  */
 
-import { formatCents, parsePositiveBrlToCents } from "../domain/money.js";
-import { validateTransaction } from "../domain/types.js";
-import { filterTransactions, summarizeTransactions } from "../domain/ledger.js";
+import { formatCents, formatCentsForInput, parsePositiveBrlToCents } from "../domain/money.js";
+import { DEFAULT_CARDS, validateTransaction } from "../domain/types.js";
+import {
+  filterTransactions,
+  summarizeMonthlyWithCards,
+  updateTransaction,
+} from "../domain/ledger.js";
+import { computeStatementMonth } from "../domain/cards.js";
+import { createCustomCategory } from "../domain/categories.js";
+import { formatDateBr, parseDateBr } from "../domain/dates.js";
+import { applyDue, computeEndMonth } from "../domain/recurring.js";
 import { loadState, saveState, StorageConflictError } from "../services/storage.js";
 import { renderTransactionList } from "./transaction-list.js";
 import { readFilters, resetFilters, setupFilters } from "./filters.js";
 import { renderBudgets } from "./budgets.js";
 import { setupBackup } from "./backup.js";
 import { setupCsvImport } from "./csv-import.js";
-import { setupNavigation, refreshShortcuts } from "./navigation.js";
+import { setupNavigation, refreshShortcuts, showTab } from "./navigation.js";
 import { setupQuickEntry } from "./quick-entry.js";
-import { formatDateBr, parseDateBr } from "../domain/dates.js";
 import { renderCharts } from "./charts.js";
 import { setupPhoto } from "./photo.js";
 import { renderRecurring } from "./recurring.js";
-import { applyDue } from "../domain/recurring.js";
 import { setupWidget, renderWidget } from "./widget.js";
+import { initThemeEarly, setupThemeToggle } from "./theme.js";
+import { renderNetWorth } from "./net-worth.js";
+import { mountAuthPanel } from "./auth.js";
+import { mountInvestmentsPanel } from "./investments.js";
+import { mountCardsPanel } from "./cards.js";
+
+// Aplica tema salvo o quanto antes para evitar flash visual.
+initThemeEarly();
 
 /**
  * @typedef {import("../domain/types.js").AppState} AppState
  * @typedef {import("../domain/types.js").Transaction} Transaction
+ * @typedef {import("../domain/types.js").PaymentMethod} PaymentMethod
+ * @typedef {import("../domain/types.js").CreditCard} CreditCard
+ * @typedef {import("../domain/types.js").MonthlyRule} MonthlyRule
  * @typedef {HTMLFormControlsCollection & {
- *   type: HTMLSelectElement & {value: Transaction["type"]},
- *   date: HTMLInputElement, amount: HTMLInputElement, description: HTMLInputElement,
- *   accountId: HTMLSelectElement, categoryId: HTMLSelectElement, monthly: HTMLInputElement
+ *   type: HTMLSelectElement & { value: Transaction["type"] },
+ *   date: HTMLInputElement,
+ *   amount: HTMLInputElement,
+ *   description: HTMLInputElement,
+ *   categoryId: HTMLSelectElement,
+ *   paymentMethod: HTMLSelectElement & { value: PaymentMethod },
+ *   cardId: HTMLSelectElement,
+ *   monthly: HTMLInputElement,
+ *   totalMonths: HTMLInputElement
  * }} TransactionFields
  */
+
 const form = /** @type {HTMLFormElement} */ (document.getElementById("tx-form"));
 const fields = /** @type {TransactionFields} */ (form.elements);
 const errorEl = /** @type {HTMLParagraphElement} */ (document.getElementById("tx-error"));
@@ -38,23 +62,89 @@ const historyStatus = /** @type {HTMLParagraphElement} */ (document.getElementBy
 const historyError = /** @type {HTMLParagraphElement} */ (document.getElementById("history-error"));
 const budgetStatus = /** @type {HTMLParagraphElement} */ (document.getElementById("budget-status"));
 const budgetError = /** @type {HTMLParagraphElement} */ (document.getElementById("budget-error"));
+const appAlert = /** @type {HTMLElement} */ (document.getElementById("app-alert"));
+
+const txTitle = /** @type {HTMLHeadingElement} */ (document.getElementById("tx-title"));
+const txSubmitBtn = /** @type {HTMLButtonElement} */ (document.getElementById("tx-submit-btn"));
+const txEditBanner = /** @type {HTMLElement} */ (document.getElementById("tx-edit-banner"));
+const txCancelEditBtn = /** @type {HTMLButtonElement} */ (document.getElementById("tx-cancel-edit"));
+const txCardField = /** @type {HTMLElement} */ (document.getElementById("tx-card-field"));
+const txStatementPreview = /** @type {HTMLElement} */ (document.getElementById("tx-statement-preview"));
+const txRepeatLabel = /** @type {HTMLElement} */ (document.getElementById("tx-repeat-label"));
+const txDurationField = /** @type {HTMLElement} */ (document.getElementById("tx-duration-field"));
+const txEndMonthPreview = /** @type {HTMLElement} */ (document.getElementById("tx-end-month-preview"));
+
+const categoryCreator = /** @type {HTMLDetailsElement} */ (document.getElementById("category-creator"));
+const newCategoryName = /** @type {HTMLInputElement} */ (document.getElementById("new-category-name"));
+const createCategoryBtn = /** @type {HTMLButtonElement} */ (document.getElementById("create-category-btn"));
+const newCategoryError = /** @type {HTMLParagraphElement} */ (document.getElementById("new-category-error"));
+
+const netWorthPanel = document.getElementById("net-worth-panel");
+const cardsContainer = document.getElementById("cards-panel");
+const investmentsContainer = document.getElementById("investments-panel");
+const authContainer = document.getElementById("auth-panel");
+const authHeaderStatus = /** @type {HTMLButtonElement | null} */ (
+  document.getElementById("auth-header-status")
+);
+const themeToggleBtn = /** @type {HTMLButtonElement | null} */ (
+  document.getElementById("theme-toggle")
+);
+
 /** @type {AppState} */
 let state;
+/** @type {string | null} */
+let editingId = null;
+let stateReady = false;
 let clearPhoto = () => {};
+let refreshQuickEntry = () => {};
+let resetCsv = () => {};
+/** @type {{ render: () => void }} */
+let investmentsPanel = { render: () => {} };
+/** @type {{ render: () => void }} */
+let cardsPanel = { render: () => {} };
+/** @type {{ getContext: () => { supabaseConfig: import("../services/storage.js").SupabasePublicConfig | null, session: import("../services/supabase-client.js").SupabaseSession | null }, render: () => void }} */
+let authPanel = {
+  getContext: () => ({ supabaseConfig: null, session: null }),
+  render: () => {},
+};
 
 function todayIso() {
   const now = new Date();
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
-    .map(n => String(n).padStart(2, "0")).join("-");
+    .map((n) => String(n).padStart(2, "0"))
+    .join("-");
+}
+
+/**
+ * @param {string} month "YYYY-MM"
+ * @returns {string} "MM/AAAA"
+ */
+function formatMonthBr(month) {
+  if (!/^\d{4}-\d{2}$/.test(month)) return month;
+  const [y, m] = month.split("-");
+  return `${m}/${y}`;
 }
 
 function occurrenceMetadata() {
   return { id: crypto.randomUUID(), createdAt: new Date().toISOString() };
 }
 
+/** @returns {CreditCard[]} */
+function getCards() {
+  return state.cards ?? DEFAULT_CARDS;
+}
+
+/** @param {string} [preferredAccountId] */
+function resolveAccountId(preferredAccountId) {
+  if (preferredAccountId && state.accounts.some((acc) => acc.id === preferredAccountId)) {
+    return preferredAccountId;
+  }
+  if (state.accounts.some((acc) => acc.id === "acc_main")) return "acc_main";
+  return state.accounts[0]?.id ?? "acc_main";
+}
+
 function postMonthly() {
   if (!state.recurring?.length) return false;
-  const alert = /** @type {HTMLElement} */ (document.getElementById("app-alert"));
   try {
     const before = state.transactions.length;
     const next = applyDue(state, todayIso(), occurrenceMetadata);
@@ -62,14 +152,133 @@ function postMonthly() {
     // Os lançamentos e o último mês processado precisam ser salvos juntos.
     persist(next);
     const count = next.transactions.length - before;
-    alert.textContent = count
+    appAlert.textContent = count
       ? `Lançamentos mensais registrados automaticamente: ${count}. Confira no histórico.`
       : "Os lançamentos mensais vencidos já estavam no histórico.";
     return true;
   } catch (cause) {
-    alert.textContent = cause instanceof StorageConflictError ? cause.message
+    appAlert.textContent = cause instanceof StorageConflictError
+      ? cause.message
       : "Não foi possível registrar os vencimentos. Confira o armazenamento e recarregue a página.";
     return false;
+  }
+}
+
+/** @param {AppState} next */
+function persist(next) {
+  saveState(next);
+  state = next;
+}
+
+/** @param {string} [selectedCardId] */
+function renderCardOptions(selectedCardId) {
+  const cards = getCards();
+  const previous = selectedCardId ?? fields.cardId.value;
+  const original = editingId ? state.transactions.find((tx) => tx.id === editingId) : undefined;
+  const effectiveChoices = cards.filter((card) => card.active || card.id === original?.cardId);
+  fields.cardId.replaceChildren(
+    ...effectiveChoices.map((card) =>
+      new Option(card.active ? card.name : `${card.name} (inativo)`, card.id)
+    )
+  );
+  if (previous && effectiveChoices.some((card) => card.id === previous)) {
+    fields.cardId.value = previous;
+  } else if (effectiveChoices[0]) {
+    fields.cardId.value = effectiveChoices[0].id;
+  }
+}
+
+function updateStatementPreview() {
+  if (fields.type.value !== "expense" || fields.paymentMethod.value !== "credit_card") {
+    txStatementPreview.textContent = "";
+    return;
+  }
+  const date = parseDateBr(fields.date.value);
+  const card = getCards().find((item) => item.id === fields.cardId.value);
+  if (!date || !card) {
+    txStatementPreview.textContent = "";
+    return;
+  }
+  try {
+    const original = editingId ? state.transactions.find((tx) => tx.id === editingId) : undefined;
+    if (original?.statementMonth && original.date === date && original.cardId === card.id) {
+      txStatementPreview.textContent = `Fatura de ${formatMonthBr(original.statementMonth)}.`;
+      return;
+    }
+    const stmt = computeStatementMonth(date, card.closingDay);
+    txStatementPreview.textContent =
+      `Entra na fatura de ${formatMonthBr(stmt)} (fecha dia ${card.closingDay}).`;
+  } catch {
+    txStatementPreview.textContent = "";
+  }
+}
+
+function syncPaymentMethodUI() {
+  const creditOption = Array.from(fields.paymentMethod.options).find(
+    (opt) => opt.value === "credit_card"
+  );
+  const isIncome = fields.type.value === "income";
+  const unavailable = isIncome || !fields.cardId.options.length;
+  if (creditOption) creditOption.disabled = unavailable;
+  if (unavailable) {
+    fields.paymentMethod.value = "account";
+  }
+  const useCard = !isIncome && fields.paymentMethod.value === "credit_card";
+  txCardField.hidden = !useCard;
+  fields.cardId.disabled = !useCard || !stateReady;
+  if (useCard) {
+    updateStatementPreview();
+  } else {
+    txStatementPreview.textContent = "";
+  }
+}
+
+function syncRecurringUI() {
+  const editing = editingId !== null;
+  txRepeatLabel.hidden = editing;
+  fields.monthly.disabled = editing || !stateReady;
+  if (editing) {
+    fields.monthly.checked = false;
+    txDurationField.hidden = true;
+    fields.totalMonths.disabled = true;
+    txEndMonthPreview.textContent = "";
+    return;
+  }
+  const showDuration = fields.monthly.checked;
+  txDurationField.hidden = !showDuration;
+  fields.totalMonths.disabled = !showDuration || !stateReady;
+  if (!showDuration) {
+    txEndMonthPreview.textContent = "";
+    return;
+  }
+  const raw = fields.totalMonths.value.trim();
+  if (!raw) {
+    txEndMonthPreview.textContent = "Repete todo mês até você encerrar.";
+    return;
+  }
+  if (!/^[1-9]\d*$/.test(raw)) {
+    txEndMonthPreview.textContent = "Informe um número inteiro maior ou igual a 1.";
+    return;
+  }
+  const date = parseDateBr(fields.date.value);
+  if (!date) {
+    txEndMonthPreview.textContent = "";
+    return;
+  }
+  try {
+    const endMonth = computeEndMonth(date, Number(raw));
+    txEndMonthPreview.textContent = `Último mês previsto: ${formatMonthBr(endMonth)}.`;
+  } catch {
+    txEndMonthPreview.textContent = "Duração fora do intervalo suportado.";
+  }
+}
+
+function renderCategories() {
+  const previous = fields.categoryId.value;
+  const categories = state.categories.filter((item) => item.kind === fields.type.value);
+  fields.categoryId.replaceChildren(...categories.map((item) => new Option(item.name, item.id)));
+  if (previous && categories.some((item) => item.id === previous)) {
+    fields.categoryId.value = previous;
   }
 }
 
@@ -77,21 +286,34 @@ function postMonthly() {
 function renderTransactions(refreshBudget = true) {
   const filters = readFilters();
   const transactions = filterTransactions(state.transactions, filters);
-  const summary = summarizeTransactions(transactions);
+  // O mês do cartão é o da fatura, mesmo quando a compra ocorreu em outro mês.
+  const matching = filterTransactions(state.transactions, {
+    type: filters.type, categoryId: filters.categoryId,
+  });
+  const monthly = summarizeMonthlyWithCards(matching, filters.month, getCards());
 
   const incomeEl = document.getElementById("total-income");
   const expenseEl = document.getElementById("total-expense");
+  const cardBillEl = document.getElementById("total-card-bill");
   const balanceEl = document.getElementById("total-balance");
 
-  if (incomeEl) incomeEl.textContent = formatCents(summary.incomeCents);
-  if (expenseEl) expenseEl.textContent = formatCents(summary.expenseCents);
-  if (balanceEl) balanceEl.textContent = formatCents(summary.balanceCents);
+  if (incomeEl) incomeEl.textContent = formatCents(monthly.incomeCents);
+  if (expenseEl) expenseEl.textContent = formatCents(monthly.accountExpenseCents);
+  if (cardBillEl) cardBillEl.textContent = formatCents(monthly.cardStatementCents);
+  if (balanceEl) balanceEl.textContent = formatCents(monthly.netBalanceCents);
+
+  renderNetWorth(netWorthPanel, state, filters.month, todayIso());
+
   const count = /** @type {HTMLSpanElement} */ (document.getElementById("filter-count"));
   count.textContent = `(${transactions.length} de ${state.transactions.length})`;
-  renderTransactionList({ ...state, transactions }, deleteTransaction);
+  renderTransactionList({ ...state, transactions }, deleteTransaction, startEditTransaction);
   renderCharts(state, filters);
   renderWidget(state);
   renderRecurring(state, saveSchedule);
+  cardsPanel.render();
+  investmentsPanel.render();
+  authPanel.render();
+
   historyError.textContent = "";
   historyStatus.textContent = "";
   if (refreshBudget) {
@@ -103,15 +325,33 @@ function renderTransactions(refreshBudget = true) {
 }
 
 /** @param {AppState} next */
-function persist(next) {
-  saveState(next);
-  state = next;
-}
-
-/** @param {AppState} next */
 function saveSchedule(next) {
   persist(next);
   renderTransactions();
+}
+
+/**
+ * @param {AppState} nextState
+ * @param {string} [statusMessage]
+ * @returns {boolean}
+ */
+function handleExternalStateChange(nextState, statusMessage) {
+  try {
+    persist(nextState);
+  } catch (error) {
+    appAlert.textContent = error instanceof StorageConflictError
+      ? error.message
+      : "Não foi possível salvar as alterações. Os dados anteriores foram mantidos.";
+    return false;
+  }
+  renderCardOptions();
+  syncPaymentMethodUI();
+  renderCategories();
+  renderTransactions();
+  if (statusMessage) {
+    appAlert.textContent = statusMessage;
+  }
+  return true;
 }
 
 /** @param {Transaction[]} entries */
@@ -139,6 +379,65 @@ function saveBudgets(budgets) {
 }
 
 /** @param {string} id */
+function startEditTransaction(id) {
+  const entry = state.transactions.find((tx) => tx.id === id);
+  if (!entry) {
+    historyError.textContent = "Não foi possível localizar este lançamento para edição.";
+    return;
+  }
+
+  editingId = entry.id;
+  errorEl.textContent = "";
+  statusEl.textContent = "";
+  newCategoryError.textContent = "";
+  clearPhoto();
+  showTab("entry");
+
+  const targetOption = Array.from(fields.type.options).find((o) => o.value === entry.type);
+  if (targetOption && !targetOption.disabled) {
+    fields.type.value = entry.type;
+  }
+  renderCategories();
+  fields.categoryId.value = entry.categoryId;
+  fields.amount.value = formatCentsForInput(entry.amountCents);
+  fields.date.value = formatDateBr(entry.date);
+  fields.description.value = entry.description;
+
+  const isCard = entry.type === "expense" && entry.paymentMethod === "credit_card";
+  fields.paymentMethod.value = isCard ? "credit_card" : "account";
+  renderCardOptions(entry.cardId);
+  syncPaymentMethodUI();
+
+  txEditBanner.hidden = false;
+  txTitle.textContent = "Editar lançamento";
+  txSubmitBtn.textContent = "Salvar alterações";
+  syncRecurringUI();
+  refreshQuickEntry();
+  fields.amount.focus();
+}
+
+/** @param {boolean} [resetInputs] */
+function exitEditMode(resetInputs = true) {
+  editingId = null;
+  renderCardOptions();
+  txEditBanner.hidden = true;
+  txTitle.textContent = "Novo lançamento";
+  txSubmitBtn.textContent = "Salvar lançamento";
+  if (resetInputs) {
+    fields.amount.value = "";
+    fields.description.value = "";
+    fields.date.value = formatDateBr(todayIso());
+    fields.paymentMethod.value = "account";
+    fields.monthly.checked = false;
+    fields.totalMonths.value = "";
+    clearPhoto();
+    refreshQuickEntry();
+  }
+  syncPaymentMethodUI();
+  syncRecurringUI();
+}
+
+/** @param {string} id */
 function deleteTransaction(id) {
   historyError.textContent = "";
   historyStatus.textContent = "";
@@ -160,6 +459,9 @@ function deleteTransaction(id) {
     return;
   }
 
+  if (editingId === id) {
+    exitEditMode(true);
+  }
   statusEl.textContent = "";
   renderTransactions();
   historyStatus.textContent = "Lançamento excluído.";
@@ -167,13 +469,46 @@ function deleteTransaction(id) {
   historyStatus.focus({ preventScroll: true });
 }
 
-function renderCategories() {
-  const categories = state.categories.filter((item) => item.kind === fields.type.value);
-  fields.categoryId.replaceChildren(...categories.map((item) => new Option(item.name, item.id)));
+function handleCreateCategory() {
+  newCategoryError.textContent = "";
+  const result = createCustomCategory(state.categories, {
+    name: newCategoryName.value,
+    kind: fields.type.value,
+  });
+  if (!result.ok) {
+    newCategoryError.textContent = result.errors.join(" ");
+    newCategoryName.focus();
+    return;
+  }
+  try {
+    persist({ ...state, categories: [...state.categories, result.category] });
+  } catch (error) {
+    newCategoryError.textContent = error instanceof StorageConflictError
+      ? error.message
+      : "Não foi possível salvar a nova categoria.";
+    return;
+  }
+
+  // Atualiza opções de tipo/atalhos e seleciona automaticamente a nova categoria.
+  /** @type {ReadonlySet<string>} */
+  const kinds = new Set(state.categories.map((item) => item.kind));
+  for (const option of fields.type.options) {
+    option.disabled = !kinds.has(option.value);
+  }
+  refreshShortcuts();
+  renderCategories();
+  fields.categoryId.value = result.category.id;
+  document.getElementById("filter-type")?.dispatchEvent(new window.Event("change"));
+  renderTransactions(true);
+  refreshQuickEntry();
+
+  newCategoryName.value = "";
+  categoryCreator.open = false;
+  statusEl.textContent = `Categoria “${result.category.name}” criada e selecionada.`;
 }
 
 /** @param {SubmitEvent} event */
-function addTransaction(event) {
+function handleFormSubmit(event) {
   event.preventDefault();
   errorEl.textContent = "";
   statusEl.textContent = "";
@@ -189,18 +524,110 @@ function addTransaction(event) {
     fields.date.focus();
     return;
   }
+
+  const type = fields.type.value;
+  /** @type {PaymentMethod} */
+  const paymentMethod = type === "expense" && fields.paymentMethod.value === "credit_card"
+    ? "credit_card"
+    : "account";
+  const selectedCardId = paymentMethod === "credit_card" ? fields.cardId.value : undefined;
+  const selectedCard = getCards().find((card) => card.id === selectedCardId);
+  if (paymentMethod === "credit_card" && (!selectedCard ||
+      (!selectedCard.active && !state.transactions.some(tx => tx.id === editingId && tx.cardId === selectedCardId)))) {
+    errorEl.textContent = "Selecione um cartão de crédito ativo.";
+    fields.cardId.focus();
+    return;
+  }
+
+  if (editingId !== null) {
+    const existing = state.transactions.find((tx) => tx.id === editingId);
+    if (!existing) {
+      errorEl.textContent = "O lançamento em edição não existe mais.";
+      exitEditMode(true);
+      return;
+    }
+    /** @type {Partial<Omit<Transaction, "id" | "createdAt">>} */
+    const patch = {
+      type,
+      date,
+      description: fields.description.value.trim(),
+      amountCents,
+      accountId: resolveAccountId(existing.accountId),
+      categoryId: fields.categoryId.value,
+      paymentMethod,
+    };
+    if (paymentMethod === "credit_card" && selectedCardId) {
+      patch.cardId = selectedCardId;
+    }
+    const updated = updateTransaction(state, editingId, patch);
+    if (!updated.ok) {
+      errorEl.textContent = updated.errors.join(" ");
+      return;
+    }
+    try {
+      persist(updated.state);
+    } catch (error) {
+      errorEl.textContent = error instanceof StorageConflictError
+        ? error.message
+        : "Falha ao atualizar. Verifique o armazenamento do navegador.";
+      return;
+    }
+    const updatedId = editingId;
+    exitEditMode(true);
+    const visible = renderTransactions();
+    statusEl.textContent = visible.some((tx) => tx.id === updatedId)
+      ? "Lançamento atualizado."
+      : "Lançamento atualizado. Os filtros atuais ocultam este lançamento.";
+    fields.amount.focus();
+    return;
+  }
+
   if (fields.monthly.checked && date.startsWith("9999-12")) {
     errorEl.textContent = "Não há mês seguinte para repetir essa data.";
     return;
   }
+
+  /** @type {number | undefined} */
+  let totalMonths;
+  /** @type {string | undefined} */
+  let endMonth;
+  if (fields.monthly.checked && fields.totalMonths.value.trim() !== "") {
+    const rawMonths = fields.totalMonths.value.trim();
+    if (!/^[1-9]\d*$/.test(rawMonths)) {
+      errorEl.textContent = "Informe uma duração inteira maior ou igual a 1 mês (ou deixe vazio para contínuo).";
+      fields.totalMonths.focus();
+      return;
+    }
+    totalMonths = Number(rawMonths);
+    try {
+      endMonth = computeEndMonth(date, totalMonths);
+    } catch (err) {
+      errorEl.textContent = err instanceof Error ? err.message : "Duração de recorrência inválida.";
+      fields.totalMonths.focus();
+      return;
+    }
+  }
+
+  /** @type {Omit<Transaction, "id" | "createdAt">} */
   const transaction = {
-    type: fields.type.value,
+    type,
     date,
     description: fields.description.value.trim(),
     amountCents,
-    accountId: fields.accountId.value,
+    accountId: resolveAccountId(),
     categoryId: fields.categoryId.value,
+    paymentMethod,
   };
+  if (paymentMethod === "credit_card" && selectedCard) {
+    transaction.cardId = selectedCard.id;
+    try {
+      transaction.statementMonth = computeStatementMonth(date, selectedCard.closingDay);
+    } catch {
+      errorEl.textContent = "Mês da fatura fora do intervalo suportado.";
+      return;
+    }
+  }
+
   const validation = validateTransaction(transaction);
   if (!validation.ok) {
     errorEl.textContent = validation.errors.join(" ");
@@ -212,9 +639,28 @@ function addTransaction(event) {
   const previousCount = state.transactions.length;
   try {
     entry = { ...transaction, ...occurrenceMetadata() };
+    /** @type {AppState} */
     const next = { ...state, transactions: [...state.transactions, entry] };
     if (fields.monthly.checked) {
-      const rule = { ...transaction, id: crypto.randomUUID(), through: date.slice(0, 7) };
+      /** @type {MonthlyRule} */
+      const rule = {
+        id: crypto.randomUUID(),
+        date: transaction.date,
+        type: transaction.type,
+        description: transaction.description,
+        amountCents: transaction.amountCents,
+        accountId: transaction.accountId,
+        categoryId: transaction.categoryId,
+        through: date.slice(0, 7),
+        paymentMethod,
+      };
+      if (paymentMethod === "credit_card" && selectedCardId) {
+        rule.cardId = selectedCardId;
+      }
+      if (totalMonths !== undefined && endMonth !== undefined) {
+        rule.totalMonths = totalMonths;
+        rule.endMonth = endMonth;
+      }
       next.recurring = [...(state.recurring ?? []), rule];
     }
     persist(applyDue(next, todayIso(), occurrenceMetadata));
@@ -224,10 +670,14 @@ function addTransaction(event) {
       : "Falha ao salvar. Verifique o armazenamento do navegador e use localhost ou HTTPS.";
     return;
   }
+
   fields.amount.value = "";
   fields.description.value = "";
   fields.monthly.checked = false;
+  fields.totalMonths.value = "";
   clearPhoto();
+  syncRecurringUI();
+  updateStatementPreview();
   fields.amount.focus();
   const visible = renderTransactions();
   statusEl.textContent = visible.includes(entry)
@@ -240,13 +690,12 @@ function addTransaction(event) {
 /** @param {AppState} next */
 function initializeState(next) {
   state = next;
-  const alert = document.getElementById("app-alert");
-  if (alert) alert.textContent = "";
+  appAlert.textContent = "";
   form.reset();
   errorEl.textContent = "";
   statusEl.textContent = "";
+  newCategoryError.textContent = "";
   fields.date.value = formatDateBr(todayIso());
-  fields.accountId.replaceChildren(...state.accounts.map((item) => new Option(item.name, item.id)));
   // Um backup válido pode ter categorias de apenas um tipo.
   /** @type {ReadonlySet<string>} */
   const kinds = new Set(state.categories.map((item) => item.kind));
@@ -254,6 +703,9 @@ function initializeState(next) {
     option.disabled = !kinds.has(option.value);
   }
   if (!kinds.has(fields.type.value)) fields.type.value = state.categories[0].kind;
+  exitEditMode(false);
+  syncPaymentMethodUI();
+  syncRecurringUI();
   refreshShortcuts();
   renderCategories();
   resetFilters(state.categories);
@@ -262,39 +714,115 @@ function initializeState(next) {
 }
 
 try {
-  setupNavigation();
+  setupThemeToggle(themeToggleBtn);
+  setupNavigation(() => {
+    if (editingId !== null) exitEditMode();
+  });
   initializeState(loadState());
   setupFilters(() => state.categories, (monthChanged) => {
     statusEl.textContent = "";
     renderTransactions(monthChanged);
   });
-  const resetCsv = setupCsvImport(() => state, importTransactions);
-  fields.type.addEventListener("change", renderCategories);
-  const refreshQuickEntry = setupQuickEntry();
+
+  authPanel = mountAuthPanel({
+    container: authContainer,
+    headerStatusEl: authHeaderStatus,
+    getState: () => state,
+    onRemoteStateLoaded: (restored) => {
+      try {
+        persist(restored);
+      } catch (err) {
+        appAlert.textContent = err instanceof StorageConflictError
+          ? err.message
+          : "Não foi possível salvar os dados baixados da nuvem.";
+        return false;
+      }
+      initializeState(restored);
+      refreshQuickEntry();
+      clearPhoto();
+      resetCsv();
+      return true;
+    },
+    onSessionChange: () => {
+      investmentsPanel.render();
+    },
+  });
+
+  if (cardsContainer) {
+    cardsPanel = mountCardsPanel({
+      container: cardsContainer,
+      getState: () => state,
+      getSelectedMonth: () => readFilters().month,
+      onStateChange: handleExternalStateChange,
+    });
+  }
+
+  if (investmentsContainer) {
+    investmentsPanel = mountInvestmentsPanel({
+      container: investmentsContainer,
+      getState: () => state,
+      onStateChange: handleExternalStateChange,
+      getSupabaseContext: () => authPanel.getContext(),
+    });
+  }
+
+  resetCsv = setupCsvImport(() => state, importTransactions);
   clearPhoto = setupPhoto();
+
   setupBackup(() => state, (restored) => {
     initializeState(restored);
     refreshQuickEntry();
     clearPhoto();
     resetCsv();
   });
+
+  fields.type.addEventListener("change", () => {
+    renderCategories();
+    syncPaymentMethodUI();
+  });
+  refreshQuickEntry = setupQuickEntry();
+  fields.paymentMethod.addEventListener("change", syncPaymentMethodUI);
+  fields.cardId.addEventListener("change", updateStatementPreview);
+  fields.date.addEventListener("input", () => {
+    updateStatementPreview();
+    syncRecurringUI();
+  });
+  fields.monthly.addEventListener("change", syncRecurringUI);
+  fields.totalMonths.addEventListener("input", syncRecurringUI);
+  txCancelEditBtn.addEventListener("click", () => {
+    exitEditMode(true);
+    statusEl.textContent = "Edição cancelada.";
+  });
+  createCategoryBtn.addEventListener("click", handleCreateCategory);
+  newCategoryName.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      handleCreateCategory();
+    }
+  });
+
   function resume() {
     if (!document.hidden && postMonthly()) renderTransactions();
   }
   window.addEventListener("focus", resume);
   window.addEventListener("pageshow", resume);
   document.addEventListener("visibilitychange", resume);
-  form.addEventListener("submit", addTransaction);
+  form.addEventListener("submit", handleFormSubmit);
   form.addEventListener("input", () => {
     errorEl.textContent = "";
     statusEl.textContent = "";
   });
+
+  stateReady = true;
   const fieldsets = /** @type {NodeListOf<HTMLFieldSetElement>} */ (
     document.querySelectorAll("[data-requires-state], #tx-form fieldset")
   );
   fieldsets.forEach((el) => {
     el.disabled = false;
   });
+  syncPaymentMethodUI();
+  syncRecurringUI();
+  renderTransactions();
   setupWidget();
 } catch {
   document.querySelectorAll(".card-value").forEach((el) => { el.textContent = "—"; });
@@ -303,6 +831,5 @@ try {
   historyError.textContent = "Histórico indisponível.";
   statusEl.textContent = "";
   errorEl.textContent = "Não foi possível carregar os dados locais. O cadastro foi bloqueado para evitar sobrescrita.";
-  const alert = document.getElementById("app-alert");
-  if (alert) alert.textContent = errorEl.textContent;
+  appAlert.textContent = errorEl.textContent;
 }

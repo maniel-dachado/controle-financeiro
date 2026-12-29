@@ -1,10 +1,16 @@
 /**
  * Os contratos ajudam o editor. Dados externos ainda precisam de validação.
  * @typedef {import("./contracts.js").TransactionType} TransactionType
+ * @typedef {import("./contracts.js").PaymentMethod} PaymentMethod
+ * @typedef {import("./contracts.js").AssetClass} AssetClass
+ * @typedef {import("./contracts.js").QuoteSource} QuoteSource
  * @typedef {import("./contracts.js").Account} Account
+ * @typedef {import("./contracts.js").CreditCard} CreditCard
  * @typedef {import("./contracts.js").Category} Category
  * @typedef {import("./contracts.js").Transaction} Transaction
  * @typedef {import("./contracts.js").Budget} Budget
+ * @typedef {import("./contracts.js").MonthlyRule} MonthlyRule
+ * @typedef {import("./contracts.js").InvestmentAsset} InvestmentAsset
  * @typedef {import("./contracts.js").AppState} AppState
  */
 
@@ -33,6 +39,11 @@ export function isTimestamp(value) {
 /** @type {Account[]} */
 export const DEFAULT_ACCOUNTS = [
   { id: "acc_main", name: "Conta Corrente", currency: "BRL" },
+];
+
+/** @type {CreditCard[]} */
+export const DEFAULT_CARDS = [
+  { id: "card_main", name: "Cartão Principal", limitCents: 0, closingDay: 25, dueDay: 5, active: true },
 ];
 
 /** @type {Category[]} */
@@ -71,7 +82,7 @@ export function isValidIsoDate(dateStr) {
 
 /**
  * Valida campos essenciais de uma transação antes de salvar.
- * @param {Partial<Omit<Transaction, "type" | "amountCents">> & {type?: string, amountCents?: number | null}} input
+ * @param {Partial<Omit<Transaction, "type" | "amountCents" | "paymentMethod">> & {type?: string, amountCents?: number | null, paymentMethod?: string}} input
  * @returns {{ ok: true } | { ok: false, errors: string[] }}
  */
 export function validateTransaction(input) {
@@ -97,6 +108,30 @@ export function validateTransaction(input) {
   }
   if (typeof input.categoryId !== "string" || !input.categoryId.trim()) {
     errors.push("Categoria é obrigatória.");
+  }
+  if (input.paymentMethod !== undefined &&
+      input.paymentMethod !== "account" && input.paymentMethod !== "credit_card") {
+    errors.push("Forma de pagamento inválida (use 'account' ou 'credit_card').");
+  }
+  if (input.type === "income" && input.paymentMethod === "credit_card") {
+    errors.push("Entradas não podem usar cartão de crédito.");
+  }
+  if (input.paymentMethod === "credit_card") {
+    if (typeof input.cardId !== "string" || !input.cardId.trim()) {
+      errors.push("Cartão é obrigatório para compras no crédito.");
+    }
+  } else {
+    if (input.cardId !== undefined) {
+      errors.push("Cartão só pode ser informado para compras no crédito.");
+    }
+    if (input.statementMonth !== undefined) {
+      errors.push("Mês da fatura só pode ser informado para compras no crédito.");
+    }
+  }
+  if (input.paymentMethod === "credit_card" && input.statementMonth !== undefined &&
+      (typeof input.statementMonth !== "string" ||
+       !/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(input.statementMonth))) {
+    errors.push("Mês da fatura inválido (use YYYY-MM).");
   }
 
   return errors.length === 0 ? { ok: true } : { ok: false, errors };
