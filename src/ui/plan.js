@@ -19,8 +19,31 @@ export function setupPlan(getState, todayIso) {
   const reserve = /** @type {HTMLInputElement} */ (panel.querySelector("#plan-reserve"));
   const result = /** @type {HTMLElement} */ (panel.querySelector("#plan-result"));
   const list = /** @type {HTMLElement} */ (panel.querySelector("#plan-items"));
+  /** @type {import("../domain/contracts.js").Transaction[] | undefined} */
+  let previousTransactions;
+  let previousDate = "";
+  let needsReview = false;
+  bill.addEventListener("input", () => { needsReview = false; });
 
   function refresh() {
+    const state = getState();
+    // Mudanças no histórico usam novos objetos para os lançamentos alterados.
+    // Não tente adivinhar qual parte de um débito já estava na fatura manual.
+    if (state && bill.value && previousTransactions) {
+      let changed = previousDate !== date.value;
+      if (!changed && previousTransactions !== state.transactions) {
+        const before = previousTransactions.filter(tx => tx.type === "expense");
+        const after = state.transactions.filter(tx => tx.type === "expense");
+        changed = before.length !== after.length || before.some((tx, i) => tx !== after[i]);
+      }
+      if (changed) {
+        bill.value = "";
+        needsReview = true;
+      }
+    }
+    previousDate = date.value;
+    previousTransactions = state?.transactions;
+    if (!previousDate) needsReview = false;
     if (!panel?.open) return;
     const today = todayIso();
     date.min = today;
@@ -33,7 +56,6 @@ export function setupPlan(getState, todayIso) {
     reserve.setAttribute("aria-invalid", String(reserveCents === null));
     list.replaceChildren();
     result.replaceChildren();
-    const state = getState();
     if (!state) {
       result.textContent = "Aguardando os lançamentos.";
       return;
@@ -47,7 +69,9 @@ export function setupPlan(getState, todayIso) {
       return;
     }
     if (billCents === null) {
-      result.textContent = "Informe o valor das faturas em reais. Digite 0 se não houver faturas a pagar.";
+      result.textContent = needsReview
+        ? "As despesas ou a data mudaram. Informe novamente o que falta pagar das faturas. Se já pagou tudo, digite 0."
+        : "Informe o valor das faturas em reais. Digite 0 se não houver faturas a pagar.";
       return;
     }
     if (reserveCents === null) {

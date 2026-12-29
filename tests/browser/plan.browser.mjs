@@ -2,6 +2,28 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { openSite } from "./session.mjs";
 
+test("o planejamento pede outra confirmação da fatura se houver novo débito", async t => {
+  const page = await openSite(t, 390, 844);
+  await page.clock.setFixedTime(new Date("2026-02-12T15:00:00Z"));
+  await page.reload();
+  await page.click("#plan summary");
+  await page.fill("#plan-date", "2026-02-28");
+  await page.fill("#plan-reserve", "10,00");
+  await page.fill("#plan-bill", "100,00");
+  await page.click("#plan summary");
+  await page.tap('[data-action="expense"]');
+  await page.fill('[name="amount"]', "100,00");
+  await page.fill('[name="description"]', "Pagamento de fatura");
+  await page.tap("#tx-submit-btn");
+  await page.tap('[data-tab="home"]');
+  await page.click("#plan summary");
+  await page.waitForSelector("#plan-result:not(:empty)");
+  assert.equal(await page.inputValue("#plan-bill"), "");
+  assert.equal(await page.inputValue("#plan-reserve"), "10,00");
+  await page.fill("#plan-bill", "0");
+  assert.match(await page.innerText("#plan-result"), /Déficit estimado.*110,00/);
+});
+
 for (const width of [390, 1280]) {
   test(`planejamento em ${width}px preserva o histórico e sinaliza déficit`, async t => {
     const page = await openSite(t, width);
