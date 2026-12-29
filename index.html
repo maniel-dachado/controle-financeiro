@@ -85,6 +85,18 @@
             <button type="button" data-action="photo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg>Foto</button>
           </fieldset>
         </div>
+        <details class="card plan" id="plan">
+          <summary>Quanto sobra até o próximo recebimento?</summary>
+          <p>Simule com todas as contas, sem os filtros do mês. O cálculo usa os lançamentos em conta até hoje e desconta as despesas previstas a partir de amanhã, incluindo recorrências. Receitas futuras e investimentos ficam de fora.</p>
+          <div class="plan-fields">
+            <label>Planejar até (inclusive)<input id="plan-date" type="date" required /></label>
+            <label>Faturas a pagar (R$)<input id="plan-bill" inputmode="decimal" placeholder="Informe até se for zero" required /></label>
+            <label>Reserva (R$)<input id="plan-reserve" inputmode="decimal" placeholder="0,00" /></label>
+          </div>
+          <p>Inclua só a parte das faturas que vence até a data escolhida e ainda não consta como saída em conta. Digite 0 se não houver. A simulação não altera seus dados.</p>
+          <div id="plan-result" role="status"></div>
+          <ul id="plan-items" aria-label="Despesas em conta previstas"></ul>
+        </details>
         <div id="charts"></div>
         <div id="cards-panel"></div>
       </section>

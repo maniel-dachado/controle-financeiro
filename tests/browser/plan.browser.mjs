@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { openSite } from "./session.mjs";
+
+for (const width of [390, 1280]) {
+  test(`planejamento em ${width}px preserva o histórico e sinaliza déficit`, async t => {
+    const page = await openSite(t, width);
+    await page.clock.setFixedTime(new Date("2026-02-12T15:00:00Z"));
+    await page.reload();
+    const snapshot = () => page.evaluate(() => localStorage.getItem("controle-financeiro:state"));
+    const before = await snapshot();
+    await page.click("#plan summary");
+    await page.fill("#plan-date", "2026-02-28");
+    await page.fill("#plan-bill", "0");
+    await page.fill("#plan-reserve", "50,25");
+    assert.match(await page.innerText("#plan-result"), /Déficit estimado.*50,25/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.fill("#plan-reserve", "-1");
+    assert.doesNotMatch(await page.innerText("#plan-result"), /Déficit/);
+    await page.fill("#plan-reserve", "0");
+    assert.match(await page.innerText("#plan-result"), /Sobra estimada.*0,00/);
+    assert.equal(await snapshot(), before);
+  });
+}
