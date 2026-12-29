@@ -152,6 +152,8 @@ main .filters { padding: 0; border: 0; background: none; box-shadow: none; }
   gap: 1.1rem; margin-bottom: 1.1rem;
 }
 .overview { align-items: stretch; }
+.month-details { grid-column: 1/-1; margin: 0; }
+.nw-header summary { cursor: pointer; font-size: .84rem; color: var(--muted); }
 .overview:has(#jot-preview:not([hidden])) { align-items: start; }
 .balance { color: white; display: flex; flex-direction: column; min-width: 0; padding: 1.25rem 1.6rem; }
 .balance-heading { display: flex; align-items: center; gap: .4rem; color: #d3e6da; font-weight: 500; }
@@ -160,7 +162,7 @@ main .filters { padding: 0; border: 0; background: none; box-shadow: none; }
 #discreet { width: 2.6rem; display: grid; place-items: center; border-radius: 50%; }
 #discreet[aria-pressed="false"] #discreet-line, .masked { display: none; }
 .discreet .masked { display: block; padding: .6rem 0; font-size: 1.4rem; }
-.discreet > :not(.overview), .discreet .jot, .discreet .balance > :not(.balance-heading,.masked) { display: none; }
+.discreet > :not(.overview), .discreet .jot, .discreet .month-details, .discreet .balance > :not(.balance-heading,.masked) { display: none; }
 .discreet .balance { grid-column: 1/-1; }
 .balance [data-breakdown="all"] { align-self: start; color: #d6f7a2; font-size: .9rem; padding-inline: 0; }
 .balance button:enabled:hover { background: #ffffff13; }
