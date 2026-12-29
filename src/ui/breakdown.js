@@ -16,7 +16,7 @@ export function bindBreakdown(state, matching, month, monthly) {
   // Ativar os atalhos apenas depois que o histórico estiver disponível.
   for (const [id, key, label] of [
     ["total-income", "income", "Entradas"],
-    ["total-expense", "account", "Em conta"],
+    ["total-expense", "account", "Despesas"],
     ["total-card-bill", "card", "Faturas"],
   ]) {
     const value = document.getElementById(id);
@@ -26,7 +26,7 @@ export function bindBreakdown(state, matching, month, monthly) {
     button.type = "button";
     button.dataset.breakdown = key;
     const caption = document.createElement("span");
-    caption.textContent = label + " ↗";
+    caption.textContent = label;
     button.append(caption, value);
     tile.replaceWith(button);
   }

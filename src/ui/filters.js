@@ -43,6 +43,10 @@ export function resetFilters(categories) {
  * @param {(monthChanged: boolean) => void} onChange
  */
 export function setupFilters(getCategories, onChange) {
+  const toggle = document.getElementById("toggle-filters");
+  toggle?.addEventListener("click", () => {
+    toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));
+  });
   for (const id of ["previous-month", "next-month"]) {
     document.getElementById(id)?.addEventListener("click", () => {
       const [year, current] = selectedMonth.split("-").map(Number);

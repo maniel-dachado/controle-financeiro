@@ -1,5 +1,5 @@
 const titles = new Map([
-  ["home", "Visão geral"],
+  ["home", "Seu mês"],
   ["entry", "Lançar"],
   ["history", "Histórico"],
   ["budgets", "Orçamento"],
@@ -31,7 +31,7 @@ function activate(id) {
   });
   const title = /** @type {HTMLHeadingElement} */ (document.getElementById("page-title"));
   title.textContent = titles.get(tab) ?? "";
-  document.title = title.textContent + " · Controle Financeiro";
+  document.title = title.textContent + " · Clareira";
 }
 
 /** @param {string} id */

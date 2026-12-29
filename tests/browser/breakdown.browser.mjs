@@ -17,6 +17,7 @@ test("detalhe da fatura acompanha o fechamento, os filtros e o teclado", async t
   assert.match(await page.innerText("#breakdown-amount"), /123,45/);
   await page.keyboard.press("Escape");
   assert.equal(await page.isVisible("#breakdown"), false);
+  await page.click("#toggle-filters");
   await page.selectOption("#filter-type", "income");
   await page.click('[data-breakdown="all"]');
   assert.equal(await page.locator("#breakdown li").count(), 0);
@@ -25,6 +26,7 @@ test("detalhe da fatura acompanha o fechamento, os filtros e o teclado", async t
 
 test("busca, mudança de ano e atalhos funcionam sem alterar os dados", async t => {
   const page = await openSite(t, 1280);
+  await page.click('[data-tab="history"]');
   await page.click("#jump-entry");
   assert.ok(await page.locator('[name="amount"]').evaluate(input => input === document.activeElement));
   await page.fill("[name=amount]", "34,50");

@@ -1,53 +1,53 @@
 :root {
-  --bg: #f3f6fb;
+  --bg: #f7f5ed;
   --surface: #ffffff;
-  --surface-2: #f5f7fc;
-  --surface-border: #e0e6f0;
+  --surface-2: #f4f4e9;
+  --surface-border: #e3e3d5;
   --border: var(--surface-border);
-  --input-border: #cdd6e5;
-  --text: #14203b;
-  --muted: #576682;
-  --accent: #284bda;
+  --input-border: #c8cdbf;
+  --text: #163a31;
+  --muted: #52675e;
+  --accent: #165441;
   --accent-text: #ffffff;
-  --mint: #e6ecff;
-  --income: #087956;
-  --expense: #b33145;
-  --expense-soft: #ffe9ed;
+  --mint: #e1efd8;
+  --income: #126947;
+  --expense: #a7351d;
+  --expense-soft: #ffe5d6;
   --alert-bg: #ffede7;
   --photo-soft: #e9eeff;
   --photo-fg: #354b81;
-  --btn-hover: #eef2ff;
+  --btn-hover: #eaf3e0;
   --warn-text: #8c510b;
-  --nw-account: #284bda;
+  --nw-account: #165441;
   --nw-investments: #0e967a;
   --nw-card: #c24c35;
-  --card-shadow: 0 3px 10px #162d5b05;
+  --card-shadow: 0 3px 8px #47250004;
   --radius: 18px;
   color-scheme: light;
   accent-color: var(--accent);
 }
 
 :root[data-theme="dark"] {
-  --bg: #0d1425;
-  --surface: #151f35;
-  --surface-2: #1c2a44;
-  --surface-border: #2b3955;
+  --bg: #12251f;
+  --surface: #19342b;
+  --surface-2: #214239;
+  --surface-border: #355747;
   --border: var(--surface-border);
-  --input-border: #435577;
-  --text: #eaf0ff;
-  --muted: #a5b6d5;
-  --accent: #a2baff;
-  --accent-text: #101a36;
-  --mint: #223765;
+  --input-border: #597363;
+  --text: #f8f5e5;
+  --muted: #b4cbbc;
+  --accent: #c4ed92;
+  --accent-text: #13352b;
+  --mint: #294c38;
   --income: #6ce5b6;
   --expense: #ff9a85;
   --expense-soft: #3a2320;
   --alert-bg: #3b221e;
   --photo-soft: #1f2b46;
   --photo-fg: #a9c1ff;
-  --btn-hover: #203458;
+  --btn-hover: #325942;
   --warn-text: #f3bd68;
-  --nw-account: #a2baff;
+  --nw-account: #c4ed92;
   --nw-investments: #6ea8ff;
   --nw-card: #ff8c75;
   --card-shadow: 0 6px 18px #00000040;
@@ -268,14 +268,14 @@ main { padding-block: 2rem 4rem; }
   isolation: isolate;
   overflow: hidden;
   color: #ecfff6;
-  background: linear-gradient(118deg, #131f52, #213fba 70%, #315ee9);
+  background: #153e34;
   border-radius: var(--radius);
   padding: clamp(1.25rem, 3vw, 1.8rem);
   font-size: .95rem;
 }
 :root[data-theme="dark"] .balance {
-  background: linear-gradient(118deg, #192950, #243ca3 70%, #254cc7);
-  border: 1px solid #3554a4;
+  background: #0c3026;
+  border: 1px solid #37674f;
 }
 .card-value { display: block; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 #total-balance { font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.045em; }

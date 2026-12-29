@@ -1,4 +1,5 @@
 import { searchHistory } from "../domain/dashboard.js";
+import { setupNote, renderAgenda } from "./notebook.js";
 import { bindBreakdown } from "./breakdown.js";
 /**
  * Camada de UI: conecta eventos do navegador ao `domain` e ao `services`.
@@ -297,6 +298,9 @@ function refreshHistory(transactions) {
 /** @returns {Transaction[]} */
 function renderTransactions(refreshBudget = true) {
   const filters = readFilters();
+  const toggle = document.getElementById("toggle-filters");
+  const active = Number(Boolean(filters.type)) + Number(Boolean(filters.categoryId));
+  if (toggle) toggle.textContent = active ? `Filtros (${active})` : "Filtros";
   const transactions = filterTransactions(state.transactions, filters);
   // O mês do cartão é o da fatura, mesmo quando a compra ocorreu em outro mês.
   const matching = filterTransactions(state.transactions, {
@@ -305,6 +309,7 @@ function renderTransactions(refreshBudget = true) {
   const monthly = summarizeMonthlyWithCards(matching, filters.month, getCards());
 
   bindBreakdown(state, matching, filters.month, monthly);
+  renderAgenda(transactions, filters.month, todayIso(), startEditTransaction);
   const incomeEl = document.getElementById("total-income");
   const expenseEl = document.getElementById("total-expense");
   const cardBillEl = document.getElementById("total-card-bill");
@@ -828,6 +833,20 @@ try {
   });
 
   stateReady = true;
+  setupNote(() => state, todayIso, input => {
+    const validation = validateTransaction(input);
+    if (!validation.ok) {
+      appAlert.textContent = validation.errors.join(" ");
+      return "";
+    }
+    const entry = { ...input, ...occurrenceMetadata() };
+    const next = { ...state, transactions: [...state.transactions, entry] };
+    if (!handleExternalStateChange(next)) return "";
+    appAlert.textContent = "";
+    const visible = filterTransactions([entry], readFilters()).length;
+    return `${entry.description} · ${formatCents(entry.amountCents)} em ${formatDateBr(entry.date)}. Salvo.` +
+      (visible ? "" : " Fora dos filtros atuais.");
+  });
   const fieldsets = /** @type {NodeListOf<HTMLFieldSetElement>} */ (
     document.querySelectorAll("[data-requires-state], #tx-form fieldset")
   );

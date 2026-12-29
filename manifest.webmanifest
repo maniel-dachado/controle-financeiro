@@ -1,13 +1,13 @@
 {
-  "name": "Controle Financeiro Pessoal",
-  "short_name": "Finanças",
+  "name": "Clareira · Controle Financeiro",
+  "short_name": "Clareira",
   "lang": "pt-BR",
   "id": "./",
   "start_url": "./?widget=1",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f3f6fb",
-  "theme_color": "#14203b",
+  "background_color": "#f7f5ed",
+  "theme_color": "#153d34",
   "icons": [
     { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
