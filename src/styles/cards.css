@@ -196,6 +196,13 @@
   font-size: 0.8rem;
 }
 
+.settlement { min-width: 0; overflow-wrap: anywhere; }
+.settlement summary { color: var(--accent); cursor: pointer; font-weight: 600; padding-block: .5rem; }
+.settlement-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; }
+.settlement-content select { width: 100%; min-width: 0; }
+.settlement-content [role="alert"]:empty { display: none; }
+.settlement-balance { color: var(--income); overflow-wrap: anywhere; }
+
 .cardlet-actions {
   display: flex;
   flex-wrap: wrap;

@@ -7,6 +7,8 @@
 import { summarizeCardStatements, validateCard } from "../domain/cards.js";
 import { formatCents, formatCentsForInput, parsePositiveBrlToCents } from "../domain/money.js";
 import { DEFAULT_CARDS } from "../domain/types.js";
+import { formatDateBr } from "../domain/dates.js";
+import { canReconcile, reconcileDebit } from "../domain/settlements.js";
 
 /** @typedef {import("../domain/contracts.js").AppState} AppState */
 /** @typedef {import("../domain/contracts.js").CreditCard} CreditCard */
@@ -117,13 +119,14 @@ function getEditableCards(state) {
  *
  * @param {{
  *   container: HTMLElement,
+ *   todayIso: () => string,
  *   getState: () => AppState,
  *   getSelectedMonth: () => string,
  *   onStateChange: (nextState: AppState, statusMessage?: string) => boolean
  * }} options
  * @returns {{ render: () => void }}
  */
-export function mountCardsPanel({ container, getState, getSelectedMonth, onStateChange }) {
+export function mountCardsPanel({ container, getState, getSelectedMonth, onStateChange, todayIso }) {
   /** @type {CreditCard | null} */
   let editingCard = null;
   /** @type {CreditCard | null} */
@@ -151,7 +154,7 @@ export function mountCardsPanel({ container, getState, getSelectedMonth, onState
   const v1Note = el(
     "p",
     "cards-note",
-    "O saldo do mês já desconta estas faturas. Compras após o fechamento entram na fatura seguinte.",
+    "O saldo mensal desconta a fatura inteira. Pagamentos conciliados reduzem o caixa e a dívida, sem entrar de novo nas despesas do mês. Compras após o fechamento entram na fatura seguinte.",
   );
 
   // --- Avisos / feedback ---
@@ -426,6 +429,77 @@ export function mountCardsPanel({ container, getState, getSelectedMonth, onState
     render();
   });
 
+  /**
+   * @param {AppState} state
+   * @param {string} month
+   * @param {import("../domain/cards.js").CardStatementItem} item
+   */
+  function settlementPanel(state, month, item) {
+    const panel = el("details", "settlement");
+    panel.append(el("summary", "", item.remainingCents ? "Conciliar pagamento" : "Ver pagamentos"));
+    const notice = el("p", "cards-over-limit");
+    notice.setAttribute("role", "alert");
+    const accounts = new Map(state.accounts.map(account => [account.id, account.name]));
+    /** @param {AppState["transactions"][number]} tx */
+    const label = tx => [formatDateBr(tx.date), accounts.get(tx.accountId), tx.description, formatCents(tx.amountCents)].join(" · ");
+
+    /** @param {string} id @param {boolean} undo */
+    function change(id, undo) {
+      try {
+        if (getState() !== state) throw new RangeError("Os dados mudaram. Reabra o painel.");
+        const next = reconcileDebit(state, id, undo ? null : { cardId: item.cardId, month }, todayIso());
+        const debit = state.transactions.find(tx => tx.id === id);
+        if (!debit) return;
+        const effect = undo
+          ? "A saída volta a contar como despesa. O lançamento será mantido."
+          : "O débito já existe em conta. A baixa reduz a dívida sem contar outra despesa.";
+        if (!window.confirm(`${undo ? "Desfazer" : "Confirmar"} conciliação de ${item.name} — ${formatMonthLabel(month)}?\n${label(debit)}\n${effect}`)) return;
+        const message = undo ? "Conciliação desfeita." : "Pagamento conciliado.";
+        if (!onStateChange(next, message)) {
+          notice.textContent = "Não foi possível salvar. Confira o aviso no início da página.";
+        }
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        notice.textContent = error.message;
+      }
+    }
+
+    panel.addEventListener("toggle", () => {
+      if (!panel.open) return;
+      const content = el("div", "settlement-content");
+      const linked = state.transactions.filter(tx =>
+        tx.settlement?.cardId === item.cardId && tx.settlement.month === month);
+      for (const tx of linked) {
+        const undo = el("button", "unsettle cards-btn-secondary cards-btn-sm", "Desfazer conciliação");
+        undo.type = "button";
+        undo.addEventListener("click", () => change(tx.id, true));
+        content.append(el("span", "", label(tx)), undo);
+      }
+      if (item.remainingCents) {
+        content.append(el("p", "cards-note", "Selecione uma saída já registrada em conta. Se faltar, use Lançar → Saída e volte aqui. Cada débito vale por inteiro."));
+        const select = el("select");
+        select.setAttribute("aria-label", "Saída para conciliar com " + item.name);
+        select.add(new Option("Escolha o débito", ""));
+        const today = todayIso();
+        const options = state.transactions.filter(tx => canReconcile(tx, today) && tx.amountCents <= item.remainingCents);
+        options.sort((a, b) => b.date.localeCompare(a.date));
+        for (const tx of options) select.add(new Option(label(tx), tx.id));
+        const confirm = el("button", "settle", "Conciliar débito");
+        confirm.type = "button";
+        confirm.disabled = true;
+        select.addEventListener("change", () => { confirm.disabled = !select.value; });
+        confirm.addEventListener("click", () => change(select.value, false));
+        if (options.length) content.append(select, confirm);
+        else content.append(el("span", "", "Nenhuma saída livre até hoje com valor dentro do saldo da fatura."));
+      }
+      notice.textContent = "";
+      content.append(notice);
+      panel.querySelector(".settlement-content")?.remove();
+      panel.append(content);
+    });
+    return panel;
+  }
+
   function render() {
     const state = getState();
     const month = getSelectedMonth();
@@ -484,6 +558,14 @@ export function mountCardsPanel({ container, getState, getSelectedMonth, onState
         el("strong", "cardlet-amount", formatCents(item.spentCents)),
       );
       cardlet.append(top, spentRow);
+      if (realCard && item.spentCents > 0) {
+        const status = item.remainingCents === 0 ? "Quitada" : item.paidCents ? "Parcial" : "Em aberto";
+        cardlet.append(
+          el("span", "cardlet-label", "Pago " + formatCents(item.paidCents)),
+          el("strong", "settlement-balance", status + " · Restante " + formatCents(item.remainingCents)),
+          settlementPanel(state, month, item),
+        );
+      }
 
       if (item.limitCents === 0) {
         const noLimit = el("p", "cardlet-no-limit", "Sem limite definido");
@@ -513,7 +595,7 @@ export function mountCardsPanel({ container, getState, getSelectedMonth, onState
           el(
             "span",
             `cardlet-val${isOver ? " cards-over-limit" : ""}`,
-            `Disponível: ${formatCents(item.availableCents)}`,
+            `Disponível considerando só esta fatura: ${formatCents(item.availableCents)}`,
           ),
         );
 
