@@ -11,6 +11,7 @@ import {
   updateTransaction,
 } from "../domain/ledger.js";
 import { computeStatementMonth } from "../domain/cards.js";
+import { validateSettlements } from "../domain/settlements.js";
 import { createCustomCategory } from "../domain/categories.js";
 import { formatDateBr, parseDateBr } from "../domain/dates.js";
 import { applyDue, computeEndMonth } from "../domain/recurring.js";
@@ -28,6 +29,7 @@ import { renderRecurring } from "./recurring.js";
 import { setupWidget, renderWidget } from "./widget.js";
 import { initThemeEarly, setupThemeToggle } from "./theme.js";
 import { renderNetWorth } from "./net-worth.js";
+import { setupPlan } from "./plan.js";
 import { mountAuthPanel } from "./auth.js";
 import { mountInvestmentsPanel } from "./investments.js";
 import { mountCardsPanel } from "./cards.js";
@@ -95,6 +97,7 @@ let state;
 /** @type {string | null} */
 let editingId = null;
 let stateReady = false;
+const refreshPlan = setupPlan(() => state, todayIso);
 let clearPhoto = () => {};
 let refreshQuickEntry = () => {};
 let resetCsv = () => {};
@@ -303,6 +306,7 @@ function renderTransactions(refreshBudget = true) {
   if (balanceEl) balanceEl.textContent = formatCents(monthly.netBalanceCents);
 
   renderNetWorth(netWorthPanel, state, filters.month, todayIso());
+  refreshPlan();
 
   const count = /** @type {HTMLSpanElement} */ (document.getElementById("filter-count"));
   count.textContent = `(${transactions.length} de ${state.transactions.length})`;
@@ -336,6 +340,10 @@ function saveSchedule(next) {
  * @returns {boolean}
  */
 function handleExternalStateChange(nextState, statusMessage) {
+  if (editingId && nextState.transactions.some(tx => tx.id === editingId && tx.settlement)) {
+    appAlert.textContent = "Salve ou cancele a edição deste débito em Lançar antes de conciliá-lo.";
+    return false;
+  }
   try {
     persist(nextState);
   } catch (error) {
@@ -447,13 +455,19 @@ function deleteTransaction(id) {
     return;
   }
   const [entry] = matches;
+  if (entry.settlement) {
+    historyError.textContent = "Desfaça a conciliação no painel de cartões antes de excluir.";
+    return;
+  }
   const amount = formatCents(entry.amountCents);
   if (!window.confirm(`Excluir “${entry.description}” no valor de ${amount}?`)) return;
 
   try {
-    persist({ ...state, transactions: state.transactions.filter((tx) => tx.id !== id) });
+    const transactions = state.transactions.filter((tx) => tx.id !== id);
+    validateSettlements(transactions, state.cards);
+    persist({ ...state, transactions });
   } catch (error) {
-    historyError.textContent = error instanceof StorageConflictError
+    historyError.textContent = error instanceof StorageConflictError || error instanceof RangeError
       ? error.message
       : "Falha ao salvar a exclusão. O lançamento foi mantido.";
     return;
@@ -690,6 +704,10 @@ function handleFormSubmit(event) {
 /** @param {AppState} next */
 function initializeState(next) {
   state = next;
+  // Valores digitados para a carteira anterior não pertencem ao backup restaurado.
+  for (const field of document.querySelectorAll("#plan input")) {
+    if (field instanceof window.HTMLInputElement) field.value = "";
+  }
   appAlert.textContent = "";
   form.reset();
   errorEl.textContent = "";
@@ -750,6 +768,7 @@ try {
 
   if (cardsContainer) {
     cardsPanel = mountCardsPanel({
+      todayIso,
       container: cardsContainer,
       getState: () => state,
       getSelectedMonth: () => readFilters().month,
@@ -802,7 +821,9 @@ try {
   });
 
   function resume() {
-    if (!document.hidden && postMonthly()) renderTransactions();
+    if (document.hidden) return;
+    if (postMonthly()) renderTransactions();
+    else refreshPlan();
   }
   window.addEventListener("focus", resume);
   window.addEventListener("pageshow", resume);
