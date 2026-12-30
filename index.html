@@ -34,6 +34,9 @@
           <a href="#more" data-tab="more"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>Mais</a>
         </nav>
         <div class="header-actions">
+          <button id="find-open" type="button" aria-label="Buscar em todos os meses" aria-keyshortcuts="Control+k Meta+k" title="Buscar em todos os meses (Ctrl K)" disabled>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+          </button>
           <button id="auth-header-status" class="auth-header-status" type="button" data-connected="false">Modo local</button>
           <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Alternar para tema escuro"></button>
         </div>
@@ -45,6 +48,11 @@
         <button type="button" id="jump-entry">＋ Novo lançamento</button>
       </div>
       <div id="app-alert" role="alert"></div>
+      <div id="undo-bar" hidden>
+        <span role="status" id="undo-message"></span>
+        <button type="button" id="undo-action">Desfazer</button>
+        <button type="button" id="undo-close" aria-label="Dispensar aviso">×</button>
+      </div>
 
       <section class="card filters" aria-label="Filtros">
         <fieldset disabled data-requires-state aria-label="Filtros do resumo e do histórico">
@@ -136,7 +144,15 @@
               <button type="button" id="agenda-history">Abrir histórico →</button>
             </section>
             <div id="net-worth-panel"></div>
+            <section id="first-steps" class="card" hidden>
+              <h2>Por onde começar?</h2>
+              <p>Seus registros ficam neste navegador. Você pode começar sem criar uma conta.</p>
+              <button type="button" id="first-income">Registrar uma entrada <span>→</span></button>
+              <button type="button" id="first-import">Importar extrato CSV <span>→</span></button>
+              <button type="button" id="first-backup">Restaurar um backup <span>→</span></button>
+            </section>
           </div>
+          <div id="limit-watch" hidden></div>
         </div>
         <div id="charts"></div>
         <div id="cards-panel"></div>
@@ -214,8 +230,8 @@
 
       <section class="card" data-panel="budgets" hidden aria-labelledby="budget-title">
         <h2 id="budget-title">Orçamento mensal</h2>
-        <p class="subtitle">Os limites consideram todas as saídas do mês selecionado, mesmo com filtros de tipo ou categoria.</p>
-        <p class="subtitle">Para remover um limite, deixe o campo em branco e salve.</p>
+        <p class="subtitle">Os limites consideram todas as categorias, mesmo com filtros. Para remover um limite, salve o campo vazio.</p>
+        <div id="budget-overview"></div>
         <p id="budget-status" role="status"></p>
         <p id="budget-error" role="alert"></p>
         <fieldset disabled data-requires-state aria-labelledby="budget-title">
@@ -288,6 +304,16 @@
           <p id="breakdown-note"></p>
           <ul id="breakdown-items"></ul>
         </dialog>
+      <dialog id="finder" aria-labelledby="finder-heading">
+        <form method="dialog" class="finder-header">
+          <h2 id="finder-heading">Todos os meses</h2>
+          <button aria-label="Fechar busca">×</button>
+        </form>
+        <input type="search" id="finder-query" placeholder="Ex. mercado, 18,50 ou 05/2026" aria-label="Buscar por descrição, categoria, data, conta ou valor" autofocus />
+        <p role="status" id="finder-status"></p>
+        <ul id="finder-results"></ul>
+        <button type="button" id="finder-more" hidden>Mostrar mais</button>
+      </dialog>
     </main>
 
     <script type="module" src="./src/ui/app.js"></script>

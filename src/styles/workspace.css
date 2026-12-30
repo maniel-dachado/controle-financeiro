@@ -277,3 +277,69 @@ main .filters { padding: 0; border: 0; background: none; box-shadow: none; }
   [data-active="home"] .period > div { grid-template-columns: 1.7rem minmax(0,1fr) 1.7rem; }
   [data-active="home"] .period #filter-month { font-size: .78rem; }
 }
+
+/* Busca, avisos e primeiros passos */
+#find-open {
+  margin: 0; min-height: 2.45rem; width: 2.45rem; padding: 0; display: grid;
+  place-items: center; border-radius: 50%; background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+}
+#find-open:hover { background: var(--mint); }
+body:has([data-active="home"] .discreet) #find-open { display: none; }
+#finder { width: min(36rem,94vw); max-height: 84dvh; overflow: auto; border-radius: 1.4rem;
+  padding: 1.35rem; color: var(--text); background: var(--surface); border: 1px solid var(--border); }
+#finder::backdrop { background: #0a241faa; }
+.finder-header, .finder-item, .finder-actions, #undo-bar, #budget-overview {
+  display: flex; align-items: center; justify-content: space-between; gap: .65rem;
+}
+.finder-header h2 { margin: 0; }
+.finder-header button, #undo-close { width: 2.7rem; margin: 0; background: transparent; color: inherit; font-size: 1.5rem; padding: 0; }
+#finder-status { margin: .85rem 0; font-size: .87rem; }
+#finder-results { padding: 0; list-style: none; margin: 0; }
+#finder-results li { border-top: 1px solid var(--border); }
+#finder .finder-item {
+  background: transparent; color: inherit; text-align: left; padding: .9rem .35rem;
+  margin: 0; font-weight: 600; font-size: .95rem; overflow-wrap: anywhere;
+}
+#finder .finder-item:is(:hover,[aria-expanded="true"]) { background: var(--surface-2); }
+.finder-item span { flex: 1; min-width: 0; }
+.finder-item small { display: block; font-weight: 400; color: var(--muted); margin-top: .2rem; }
+.finder-item b { max-width: 43%; }
+.finder-actions { padding: .35rem 0 .8rem; flex-wrap: wrap; }
+.finder-actions button { flex: 1 0 auto; width: auto; font-size: .86rem; min-height: 2.55rem; }
+.finder-actions button + button { color: var(--accent); background: var(--mint); }
+#first-steps p { font-size: .95rem; color: var(--muted); }
+#first-steps button { display: flex; justify-content: space-between; align-items: center; background: transparent; color: var(--accent);
+  border-top: 1px solid var(--border); border-radius: 0; padding: .8rem 0; text-align: left; font-weight: 600; }
+#first-steps button:hover { background: var(--surface-2); }
+.first-use .agenda, .first-use .balance .totals, .first-use .balance [data-breakdown],
+.first-use .insights { display: none; }
+.first-use .overview .balance {
+  grid-column: 1/-1; min-height: 0; flex-direction: row; align-items: center;
+  justify-content: space-between; flex-wrap: wrap; padding: .9rem 1.3rem;
+}
+.first-use .balance #total-balance { font-size: 1.7rem; }
+.first-use:not(.discreet) .month-details { display: contents; }
+.first-use #first-steps { grid-column: auto; }
+#undo-bar {
+  grid-column: 1/-1; position: sticky; top: .6rem; z-index: 9; margin: .5rem 0 1rem; padding: .35rem .65rem .35rem 1rem;
+  background: #153e34; color: #fff; border-radius: .9rem; font-size: .9rem;
+}
+#undo-message { color: white; margin-right: auto; }
+#undo-action { width: auto; color: #dbffae; background: transparent; margin: 0; padding: .35rem; }
+#undo-bar button:focus-visible { outline-color: white; }
+#limit-watch { grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: .6rem; }
+#limit-watch button { text-align: left; flex: 1 1 15rem; width: auto; margin: 0; background: var(--expense-soft);
+  color: var(--expense); font-size: .92rem; overflow-wrap: anywhere; }
+#budget-overview { flex-wrap: wrap; align-items: baseline; margin-block: .8rem; }
+#budget-overview p { font-weight: 600; margin: 0; }
+#budget-overview summary { color: var(--accent); cursor: pointer; font-weight: 600; }
+#budget-overview details { min-width: 0; overflow-wrap: anywhere; }
+#budget-overview label { display: flex; gap: .6rem; align-items: center; padding-block: .5rem; }
+#budget-overview input { width: 1.1rem; height: 1.1rem; }
+@media (max-width: 520px) {
+  #finder { margin: auto auto 0; width: 100%; max-width: none; border-radius: 1.3rem 1.3rem 0 0; padding: 1rem; }
+  .header-actions { gap: .25rem; }
+  .brand { font-size: 1.3rem; }
+  .brand img { width: 1.85rem; height: 1.85rem; }
+  #undo-bar { font-size: .82rem; gap: .2rem; }
+}

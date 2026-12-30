@@ -1,5 +1,5 @@
 import { parseNote, calendarDays, budgetAfter } from "../domain/notebook.js";
-import { formatCents } from "../domain/money.js";
+import { formatCents, formatCentsForInput } from "../domain/money.js";
 import { formatDateBr } from "../domain/dates.js";
 import { showTab } from "./navigation.js";
 
@@ -48,6 +48,17 @@ export function setupNote(getState, today, save) {
     submit.textContent = "Conferir";
   }
   line.addEventListener("input", reset);
+  node("first-income").onclick = () => {
+    const income = /** @type {HTMLButtonElement | null} */ (document.querySelector('button[data-action="income"]'));
+    income?.click();
+  };
+  for (const [id, target] of [["first-import", "csv-title"], ["first-backup", "backup-title"]]) {
+    node(id).onclick = () => {
+      showTab("more");
+      const jump = /** @type {HTMLButtonElement | null} */ (document.querySelector(`[data-section="${target}"]`));
+      jump?.click();
+    };
+  }
   node("jot-form").addEventListener("submit", event => {
     event.preventDefault();
     const state = getState();
@@ -103,6 +114,28 @@ export function setupNote(getState, today, save) {
     document.querySelector('[data-panel="home"]')?.classList.toggle("discreet", hidden);
   });
   node("agenda-history").addEventListener("click", () => showTab("history"));
+  /** @param {Transaction} tx */
+  return function repeat(tx) {
+    if (line.value.trim() && !window.confirm("Substituir a anotação em andamento por este lançamento?")) return;
+    reset();
+    showTab("home");
+    const draft = (tx.type === "income" ? "+ " : "") + tx.description + " " + formatCentsForInput(tx.amountCents);
+    line.value = draft;
+    const parsed = parseNote(draft, getState());
+    if (!parsed || parsed.type !== tx.type || parsed.description !== tx.description || parsed.amountCents !== tx.amountCents) {
+      notice.textContent = "Ajuste a descrição para conferir o valor.";
+      line.focus();
+      return;
+    }
+    const form = /** @type {HTMLFormElement} */ (node("jot-form"));
+    form.requestSubmit();
+    if (preview.hidden) return;
+    category.value = tx.categoryId;
+    account.value = tx.accountId;
+    showImpact();
+    notice.textContent = "Confira os dados antes de repetir. O registro original será mantido.";
+    line.focus();
+  };
 }
 
 /**
