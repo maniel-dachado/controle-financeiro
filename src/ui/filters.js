@@ -43,6 +43,20 @@ export function resetFilters(categories) {
  * @param {(monthChanged: boolean) => void} onChange
  */
 export function setupFilters(getCategories, onChange) {
+  const toggle = document.getElementById("toggle-filters");
+  toggle?.addEventListener("click", () => {
+    toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));
+  });
+  for (const id of ["previous-month", "next-month"]) {
+    document.getElementById(id)?.addEventListener("click", () => {
+      const [year, current] = selectedMonth.split("-").map(Number);
+      const index = year * 12 + current - 1 + (id === "next-month" ? 1 : -1);
+      const next = String(Math.floor(index / 12)).padStart(4, "0") + "-" + String(index % 12 + 1).padStart(2, "0");
+      if (!isValidMonth(next)) return;
+      month.value = next;
+      month.dispatchEvent(new window.Event("change", { bubbles: true }));
+    });
+  }
   month.addEventListener("change", () => {
     if (!isValidMonth(month.value)) {
       month.value = selectedMonth;
@@ -60,6 +74,8 @@ export function setupFilters(getCategories, onChange) {
   category.addEventListener("change", () => onChange(false));
   const reset = /** @type {HTMLButtonElement} */ (document.getElementById("reset-filters"));
   reset.addEventListener("click", () => {
+    const search = /** @type {HTMLInputElement | null} */ (document.getElementById("history-search"));
+    if (search) search.value = "";
     resetFilters(getCategories());
     onChange(true);
   });

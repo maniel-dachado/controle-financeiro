@@ -1,0 +1,32 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { openSite } from "./session.mjs";
+
+test("anotação no celular exige revisão, persiste e permite abrir a compra pelo dia", async t => {
+  const page = await openSite(t, 390);
+  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem("controle-financeiro:state")));
+  await page.fill("#jot-line", "Padaria 18,50");
+  await page.click("#jot-save");
+  assert.equal(await read(), null);
+  assert.equal(await page.inputValue("#jot-category"), "cat_food");
+  await page.fill("#jot-date", "2026-05-13");
+  await page.click("#jot-save");
+  const saved = await read();
+  assert.equal(saved.transactions.length, 1);
+  assert.equal(saved.transactions[0].amountCents, 1850);
+  await page.reload();
+  await page.fill("#filter-month", "2026-05");
+  await page.click("#discreet");
+  assert.equal(await page.isVisible("#total-balance"), false);
+  assert.equal(await page.isVisible("#net-worth-total"), false);
+  assert.doesNotMatch(await page.innerText('[data-panel="home"]'), /18,50/);
+  await page.click("#discreet");
+  assert.equal(await page.isVisible("#total-balance"), true);
+  await page.click("#calendar-toggle");
+  await page.click('#agenda-grid [aria-label^="13/05/2026"]');
+  assert.equal(await page.innerText("#agenda-title"), "13/05/2026");
+  await page.click("#agenda-items button");
+  assert.equal(await page.inputValue("[name=description]"), "Padaria");
+  assert.equal(await page.inputValue("[name=amount]"), "18,50");
+  assert.deepEqual(await read(), saved);
+});

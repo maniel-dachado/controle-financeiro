@@ -5,7 +5,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#faf9f3" />
+    <meta name="theme-color" content="#f7f5ed" />
     <title>Controle Financeiro Pessoal</title>
     <link rel="stylesheet" href="./src/styles/main.css" />
     <link rel="stylesheet" href="./src/styles/quick-entry.css" />
@@ -16,13 +16,14 @@
     <link rel="stylesheet" href="./src/styles/auth.css" />
     <link rel="stylesheet" href="./src/styles/investments.css" />
     <link rel="stylesheet" href="./src/styles/cards.css" />
+    <link rel="stylesheet" href="./src/styles/workspace.css" />
   </head>
   <body>
     <header class="masthead">
       <div class="container topbar">
         <span class="brand">
-          <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#064c45"/><path d="M9 29v-9l7-4v13zm10 0V13l7-4v20z" fill="#aef5ce"/><path d="M29 29V18l4-2v13z" fill="#fff"/></svg>
-          Controle Financeiro
+          <img src="./icon.svg" alt="" width="38" height="38" />
+          <span>Clareira</span>
         </span>
         <nav class="tabbar" aria-label="Navegação principal">
           <a href="#home" data-tab="home" aria-current="page"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3Z"/></svg>Início</a>
@@ -33,20 +34,37 @@
           <a href="#more" data-tab="more"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>Mais</a>
         </nav>
         <div class="header-actions">
+          <button id="find-open" type="button" aria-label="Buscar em todos os meses" aria-keyshortcuts="Control+k Meta+k" title="Buscar em todos os meses (Ctrl K)" disabled>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+          </button>
           <button id="auth-header-status" class="auth-header-status" type="button" data-connected="false">Modo local</button>
           <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Alternar para tema escuro"></button>
         </div>
       </div>
     </header>
     <main class="container" data-active="home">
-      <h1 id="page-title" tabindex="-1">Visão geral</h1>
+      <div class="page-heading">
+        <h1 id="page-title" tabindex="-1">Visão geral</h1>
+        <button type="button" id="jump-entry">＋ Novo lançamento</button>
+      </div>
       <div id="app-alert" role="alert"></div>
+      <div id="undo-bar" hidden>
+        <span role="status" id="undo-message"></span>
+        <button type="button" id="undo-action">Desfazer</button>
+        <button type="button" id="undo-close" aria-label="Dispensar aviso">×</button>
+      </div>
 
       <section class="card filters" aria-label="Filtros">
         <fieldset disabled data-requires-state aria-label="Filtros do resumo e do histórico">
-          <label>Mês
-            <input id="filter-month" type="month" required placeholder="AAAA-MM" aria-describedby="filter-error" />
-          </label>
+          <div class="period">
+            <label for="filter-month">Mês</label>
+            <div>
+              <button type="button" aria-label="Mês anterior" id="previous-month">‹</button>
+              <input id="filter-month" type="month" required placeholder="AAAA-MM" aria-describedby="filter-error" />
+              <button type="button" aria-label="Próximo mês" id="next-month">›</button>
+            </div>
+          </div>
+          <button id="toggle-filters" aria-expanded="false" aria-controls="filter-type filter-category reset-filters" type="button">Filtros</button>
           <label>Tipo
             <select id="filter-type">
               <option value="">Todos</option>
@@ -63,27 +81,78 @@
       </section>
 
       <section data-panel="home" aria-label="Resumo financeiro do mês">
-        <div id="net-worth-panel"></div>
         <div class="overview">
           <article class="balance">
-            <svg aria-hidden="true" class="waves" viewBox="0 0 300 180" fill="none">
-              <defs><path id="wave" d="M0 140C90 130 30 0 160 45S250 60 310 0"/></defs>
-              <use href="#wave"/><use href="#wave" y="9"/><use href="#wave" y="18"/><use href="#wave" y="27"/><use href="#wave" y="36"/><use href="#wave" y="45"/><use href="#wave" y="54"/><use href="#wave" y="63"/><use href="#wave" y="72"/>
-            </svg>
-            <span>Saldo do mês</span>
+            <div class="balance-heading">
+              <span>Saldo do mês</span>
+              <button id="discreet" type="button" aria-pressed="false" aria-label="Ocultar valores no início">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>
+                  <path id="discreet-line" d="M3 3 21 21"/>
+                </svg>
+              </button>
+
+            </div>
+            <span class="masked">Valores ocultos</span>
             <strong class="card-value" id="total-balance">—</strong>
+            <button type="button" data-breakdown="all">Ver cálculo ↗</button>
             <div class="totals">
               <div><span>↙ Entradas</span><strong class="card-value" id="total-income">—</strong></div>
               <div><span>↗ Despesas em conta</span><strong class="card-value" id="total-expense">—</strong></div>
               <div><span>▣ Fatura cartão (mês)</span><strong class="card-value" id="total-card-bill">—</strong></div>
             </div>
           </article>
-          <fieldset class="card shortcuts" data-requires-state disabled aria-labelledby="action-title">
-            <h2 id="action-title">Lançamento rápido</h2>
-            <button type="button" data-action="income"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M5 7v12h12"/></svg>Entrada</button>
-            <button type="button" data-action="expense"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>Saída</button>
-            <button type="button" data-action="photo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg>Foto</button>
-          </fieldset>
+          <section class="jot card" aria-labelledby="jot-title">
+            <h2 id="jot-title">Lançamento rápido</h2>
+            <p>Para entradas, comece com +.</p>
+            <form id="jot-form" autocomplete="off">
+              <fieldset data-requires-state disabled>
+                <input id="jot-line" aria-label="Descrição e valor" placeholder="Ex. Padaria 18,50" maxlength="150" required />
+                <div id="jot-preview" hidden>
+                  <p id="jot-amount"></p>
+                  <label>Categoria<select id="jot-category"></select></label>
+                  <label>Conta<select id="jot-account"></select></label>
+                  <label>Data<input type="date" required id="jot-date" disabled /></label>
+                  <p id="jot-budget" role="status"></p>
+                </div>
+                <button id="jot-save">Conferir</button>
+              </fieldset>
+              <p id="jot-notice" role="status"></p>
+            </form>
+            <fieldset class="shortcuts" data-requires-state disabled aria-labelledby="action-title">
+              <h2 id="action-title">Outras formas de lançar</h2>
+              <button type="button" data-action="income"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M5 7v12h12"/></svg>Entrada</button>
+              <button type="button" data-action="expense"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>Saída</button>
+              <button type="button" data-action="photo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg>Foto</button>
+            </fieldset>
+          </section>
+          <div class="month-details">
+            <section class="agenda card" aria-label="Movimentações do mês">
+              <div class="agenda-head">
+                <h2 id="agenda-title">Movimentações</h2>
+                <button id="calendar-toggle" type="button" aria-expanded="false" aria-controls="calendar">
+                  <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10H21M8 3V7M16 3V7"/></svg>
+                  Calendário
+                </button>
+              </div>
+              <div id="calendar" hidden>
+                <p class="agenda-key"><i></i> Entradas <i></i> Saídas <span>Por data da compra</span></p>
+                <div id="agenda-grid"></div>
+              </div>
+              <button type="button" id="agenda-clear" hidden>Ver o mês</button>
+              <ul id="agenda-items"></ul>
+              <button type="button" id="agenda-history">Abrir histórico →</button>
+            </section>
+            <div id="net-worth-panel"></div>
+            <section id="first-steps" class="card" hidden>
+              <h2>Por onde começar?</h2>
+              <p>Seus registros ficam neste navegador. Você pode começar sem criar uma conta.</p>
+              <button type="button" id="first-income">Registrar uma entrada <span>→</span></button>
+              <button type="button" id="first-import">Importar extrato CSV <span>→</span></button>
+              <button type="button" id="first-backup">Restaurar um backup <span>→</span></button>
+            </section>
+          </div>
+          <div id="limit-watch" hidden></div>
         </div>
         <details class="card plan" id="plan">
           <summary>Quanto sobra até o próximo recebimento?</summary>
@@ -165,6 +234,7 @@
       </div>
       <section class="card history" data-panel="history" hidden aria-labelledby="history-title">
         <h2 id="history-title">Histórico de lançamentos <span id="filter-count" role="status"></span></h2>
+        <input type="search" id="history-search" aria-label="Buscar no histórico" placeholder="Buscar por descrição ou categoria" />
         <p role="status" id="history-status"></p>
         <p role="alert" id="history-error"></p>
         <ul id="tx-list" role="list" aria-labelledby="history-title"></ul>
@@ -172,8 +242,8 @@
 
       <section class="card" data-panel="budgets" hidden aria-labelledby="budget-title">
         <h2 id="budget-title">Orçamento mensal</h2>
-        <p class="subtitle">Os limites consideram todas as saídas do mês selecionado, mesmo com filtros de tipo ou categoria.</p>
-        <p class="subtitle">Para remover um limite, deixe o campo em branco e salve.</p>
+        <p class="subtitle">Os limites consideram todas as categorias, mesmo com filtros. Para remover um limite, salve o campo vazio.</p>
+        <div id="budget-overview"></div>
         <p id="budget-status" role="status"></p>
         <p id="budget-error" role="alert"></p>
         <fieldset disabled data-requires-state aria-labelledby="budget-title">
@@ -184,6 +254,12 @@
       <section data-panel="investments" id="investments-panel" hidden aria-label="Investimentos"></section>
 
       <div data-panel="more" hidden>
+      <nav class="tools-nav" aria-label="Atalhos de configuração">
+        <button type="button" data-section="auth-panel">Conta e nuvem</button>
+        <button type="button" data-section="widget-setup">Widget</button>
+        <button type="button" data-section="csv-title">Importar CSV</button>
+        <button type="button" data-section="backup-title">Backup</button>
+      </nav>
       <div id="auth-panel"></div>
       <div id="widget-setup"></div>
       <section class="card csv-import" aria-labelledby="csv-title">
@@ -233,6 +309,23 @@
         <p id="backup-error" role="alert"></p>
       </section>
       </div>
+        <dialog id="breakdown" aria-labelledby="breakdown-title">
+          <form method="dialog"><button type="submit" autofocus>Fechar</button></form>
+          <h2 id="breakdown-title"></h2>
+          <strong id="breakdown-amount"></strong>
+          <p id="breakdown-note"></p>
+          <ul id="breakdown-items"></ul>
+        </dialog>
+      <dialog id="finder" aria-labelledby="finder-heading">
+        <form method="dialog" class="finder-header">
+          <h2 id="finder-heading">Todos os meses</h2>
+          <button aria-label="Fechar busca">×</button>
+        </form>
+        <input type="search" id="finder-query" placeholder="Ex. mercado, 18,50 ou 05/2026" aria-label="Buscar por descrição, categoria, data, conta ou valor" autofocus />
+        <p role="status" id="finder-status"></p>
+        <ul id="finder-results"></ul>
+        <button type="button" id="finder-more" hidden>Mostrar mais</button>
+      </dialog>
     </main>
 
     <script type="module" src="./src/ui/app.js"></script>

@@ -130,5 +130,14 @@ function categoryChart({ months, total, slices }) {
  */
 export function renderCharts(state, filters) {
   const data = chartData(state, filters);
-  document.getElementById("charts")?.replaceChildren(flowChart(data), categoryChart(data));
+  const root = document.getElementById("charts");
+  if (!root) return;
+  let grid = root.querySelector(".chart-grid");
+  if (!grid) {
+    const details = element("details", "insights");
+    grid = element("div", "chart-grid");
+    details.append(element("summary", "", "Analisar gastos e evolução dos últimos 6 meses"), grid);
+    root.append(details);
+  }
+  grid.replaceChildren(flowChart(data), categoryChart(data));
 }

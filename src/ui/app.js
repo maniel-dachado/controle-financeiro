@@ -1,3 +1,8 @@
+import { searchHistory } from "../domain/dashboard.js";
+import { similarEntry } from "../domain/assistance.js";
+import { setupFinder } from "./finder.js";
+import { setupNote, renderAgenda } from "./notebook.js";
+import { bindBreakdown } from "./breakdown.js";
 /**
  * Camada de UI: conecta eventos do navegador ao `domain` e ao `services`.
  * Nenhuma conta financeira deve ser feita inline aqui — sempre use `src/domain/`.
@@ -167,10 +172,58 @@ function postMonthly() {
   }
 }
 
-/** @param {AppState} next */
-function persist(next) {
+const undoBar = /** @type {HTMLElement} */ (document.getElementById("undo-bar"));
+const undoButton = /** @type {HTMLButtonElement} */ (document.getElementById("undo-action"));
+const undoMessage = /** @type {HTMLElement} */ (document.getElementById("undo-message"));
+function dismissUndo() {
+  undoBar.hidden = true;
+  undoButton.onclick = null;
+}
+document.getElementById("undo-close")?.addEventListener("click", dismissUndo);
+
+/** @param {AppState} next @param {string} [undoLabel] */
+function persist(next, undoLabel) {
+  const previous = state;
   saveState(next);
   state = next;
+  // Toda gravação invalida o desfazer anterior, inclusive importações e sync.
+  dismissUndo();
+  if (undoLabel) offerUndo(previous, next, undoLabel);
+}
+
+/** @param {AppState} previous @param {AppState} next @param {string} undoLabel */
+function offerUndo(previous, next, undoLabel) {
+  undoBar.hidden = false;
+  undoMessage.textContent = undoLabel;
+  undoButton.onclick = () => {
+    if (state !== next) return;
+    if (editingId !== null) {
+      undoMessage.textContent = "Finalize a edição antes de desfazer.";
+      return;
+    }
+    try {
+      persist(previous);
+    } catch (error) {
+      undoMessage.textContent = error instanceof StorageConflictError
+        ? error.message : "Não foi possível desfazer. Os dados foram preservados.";
+      return;
+    }
+    renderTransactions();
+    statusEl.textContent = "";
+    const note = document.getElementById("jot-notice");
+    if (note) note.textContent = "";
+    undoMessage.textContent = "Alteração desfeita.";
+    undoBar.hidden = false;
+    undoButton.hidden = true;
+  };
+  undoButton.hidden = false;
+}
+
+/** @param {Omit<Transaction, "id" | "createdAt">} tx */
+function acceptPossibleDuplicate(tx) {
+  return !similarEntry(state.transactions, tx) || window.confirm(
+    `Já existe “${tx.description}” de ${formatCents(tx.amountCents)} em ${formatDateBr(tx.date)} nesta conta. Registrar outra vez?`
+  );
 }
 
 /** @param {string} [selectedCardId] */
@@ -285,9 +338,22 @@ function renderCategories() {
   }
 }
 
+/** @param {Transaction[]} transactions */
+function refreshHistory(transactions) {
+  const search = /** @type {HTMLInputElement} */ (document.getElementById("history-search"));
+  const results = searchHistory(transactions, state.categories, search.value);
+  const count = /** @type {HTMLSpanElement} */ (document.getElementById("filter-count"));
+  count.textContent = `(${results.length} de ${state.transactions.length})`;
+  renderTransactionList({ ...state, transactions: results }, deleteTransaction, startEditTransaction);
+  return results;
+}
+
 /** @returns {Transaction[]} */
 function renderTransactions(refreshBudget = true) {
   const filters = readFilters();
+  const toggle = document.getElementById("toggle-filters");
+  const active = Number(Boolean(filters.type)) + Number(Boolean(filters.categoryId));
+  if (toggle) toggle.textContent = active ? `Filtros (${active})` : "Filtros";
   const transactions = filterTransactions(state.transactions, filters);
   // O mês do cartão é o da fatura, mesmo quando a compra ocorreu em outro mês.
   const matching = filterTransactions(state.transactions, {
@@ -295,6 +361,8 @@ function renderTransactions(refreshBudget = true) {
   });
   const monthly = summarizeMonthlyWithCards(matching, filters.month, getCards());
 
+  bindBreakdown(state, matching, filters.month, monthly);
+  renderAgenda(transactions, filters.month, todayIso(), startEditTransaction);
   const incomeEl = document.getElementById("total-income");
   const expenseEl = document.getElementById("total-expense");
   const cardBillEl = document.getElementById("total-card-bill");
@@ -305,12 +373,15 @@ function renderTransactions(refreshBudget = true) {
   if (cardBillEl) cardBillEl.textContent = formatCents(monthly.cardStatementCents);
   if (balanceEl) balanceEl.textContent = formatCents(monthly.netBalanceCents);
 
+  const empty = !state.transactions.length && !state.investments?.length && !state.budgets.length;
+  document.getElementById("first-steps")?.toggleAttribute("hidden", !empty);
+  document.querySelector('[data-panel="home"]')?.classList.toggle("first-use", empty);
+  netWorthPanel?.toggleAttribute("hidden", empty);
+
   renderNetWorth(netWorthPanel, state, filters.month, todayIso());
   refreshPlan();
 
-  const count = /** @type {HTMLSpanElement} */ (document.getElementById("filter-count"));
-  count.textContent = `(${transactions.length} de ${state.transactions.length})`;
-  renderTransactionList({ ...state, transactions }, deleteTransaction, startEditTransaction);
+  const results = refreshHistory(transactions);
   renderCharts(state, filters);
   renderWidget(state);
   renderRecurring(state, saveSchedule);
@@ -325,7 +396,7 @@ function renderTransactions(refreshBudget = true) {
     budgetError.textContent = "";
     renderBudgets(state, filters.month, saveBudgets);
   }
-  return transactions;
+  return results;
 }
 
 /** @param {AppState} next */
@@ -339,13 +410,13 @@ function saveSchedule(next) {
  * @param {string} [statusMessage]
  * @returns {boolean}
  */
-function handleExternalStateChange(nextState, statusMessage) {
+function handleExternalStateChange(nextState, statusMessage, undoLabel = "") {
   if (editingId && nextState.transactions.some(tx => tx.id === editingId && tx.settlement)) {
     appAlert.textContent = "Salve ou cancele a edição deste débito em Lançar antes de conciliá-lo.";
     return false;
   }
   try {
-    persist(nextState);
+    persist(nextState, undoLabel);
   } catch (error) {
     appAlert.textContent = error instanceof StorageConflictError
       ? error.message
@@ -373,15 +444,14 @@ function importTransactions(entries) {
 /** @param {AppState["budgets"]} budgets */
 function saveBudgets(budgets) {
   try {
-    persist({ ...state, budgets });
+    persist({ ...state, budgets }, "Orçamento atualizado.");
   } catch (error) {
     budgetError.textContent = error instanceof StorageConflictError
       ? error.message
       : "Não foi possível salvar o limite. O orçamento anterior foi mantido.";
     return false;
   }
-  renderBudgets(state, readFilters().month, saveBudgets);
-  renderRecurring(state, saveSchedule);
+  renderTransactions();
   budgetStatus.textContent = "Orçamento atualizado.";
   return true;
 }
@@ -447,6 +517,7 @@ function exitEditMode(resetInputs = true) {
 
 /** @param {string} id */
 function deleteTransaction(id) {
+  const previous = state;
   historyError.textContent = "";
   historyStatus.textContent = "";
   const matches = state.transactions.filter((tx) => tx.id === id);
@@ -479,6 +550,7 @@ function deleteTransaction(id) {
   statusEl.textContent = "";
   renderTransactions();
   historyStatus.textContent = "Lançamento excluído.";
+  offerUndo(previous, state, "Lançamento excluído.");
   historyStatus.tabIndex = -1;
   historyStatus.focus({ preventScroll: true });
 }
@@ -579,7 +651,7 @@ function handleFormSubmit(event) {
       return;
     }
     try {
-      persist(updated.state);
+      persist(updated.state, "Lançamento atualizado.");
     } catch (error) {
       errorEl.textContent = error instanceof StorageConflictError
         ? error.message
@@ -651,6 +723,7 @@ function handleFormSubmit(event) {
   /** @type {Transaction} */
   let entry;
   const previousCount = state.transactions.length;
+  if (!acceptPossibleDuplicate(transaction)) return;
   try {
     entry = { ...transaction, ...occurrenceMetadata() };
     /** @type {AppState} */
@@ -677,7 +750,8 @@ function handleFormSubmit(event) {
       }
       next.recurring = [...(state.recurring ?? []), rule];
     }
-    persist(applyDue(next, todayIso(), occurrenceMetadata));
+    const complete = applyDue(next, todayIso(), occurrenceMetadata);
+    persist(complete, !fields.monthly.checked && complete === next ? "Lançamento salvo." : "");
   } catch (error) {
     errorEl.textContent = error instanceof StorageConflictError
       ? error.message
@@ -733,6 +807,9 @@ function initializeState(next) {
 
 try {
   setupThemeToggle(themeToggleBtn);
+  document.getElementById("history-search")?.addEventListener("input", () => {
+    if (stateReady) refreshHistory(filterTransactions(state.transactions, readFilters()));
+  });
   setupNavigation(() => {
     if (editingId !== null) exitEditMode();
   });
@@ -835,6 +912,22 @@ try {
   });
 
   stateReady = true;
+  const repeat = setupNote(() => state, todayIso, input => {
+    const validation = validateTransaction(input);
+    if (!validation.ok) {
+      appAlert.textContent = validation.errors.join(" ");
+      return "";
+    }
+    if (!acceptPossibleDuplicate(input)) return "";
+    const entry = { ...input, ...occurrenceMetadata() };
+    const next = { ...state, transactions: [...state.transactions, entry] };
+    if (!handleExternalStateChange(next, "", "Lançamento salvo.")) return "";
+    appAlert.textContent = "";
+    const visible = filterTransactions([entry], readFilters()).length;
+    return `${entry.description} · ${formatCents(entry.amountCents)} em ${formatDateBr(entry.date)}. Salvo.` +
+      (visible ? "" : " Fora dos filtros atuais.");
+  });
+  setupFinder(() => state, startEditTransaction, repeat);
   const fieldsets = /** @type {NodeListOf<HTMLFieldSetElement>} */ (
     document.querySelectorAll("[data-requires-state], #tx-form fieldset")
   );

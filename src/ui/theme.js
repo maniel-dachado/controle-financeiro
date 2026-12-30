@@ -2,8 +2,8 @@ import { loadTheme, saveTheme } from "../services/storage.js";
 
 /** @typedef {import("../services/storage.js").ThemePreference} ThemePreference */
 
-const LIGHT_THEME_COLOR = "#faf9f3";
-const DARK_THEME_COLOR = "#0e1716";
+const LIGHT_THEME_COLOR = "#f7f5ed";
+const DARK_THEME_COLOR = "#12251f";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /** @type {ThemePreference} */

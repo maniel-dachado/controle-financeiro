@@ -56,6 +56,12 @@ export function renderNetWorth(container, state, month, asOfDate) {
   subtitle.textContent = "Saldo acumulado em conta + investimentos atuais − dívida em aberto no cartão.";
   titleGroup.append(title, subtitle);
 
+  const help = document.createElement("details");
+  const explanation = document.createElement("summary");
+  explanation.textContent = "Como é calculado?";
+  help.append(explanation, subtitle);
+  titleGroup.append(help);
+
   const totalEl = document.createElement("strong");
   totalEl.className = summary.netWorthCents < 0 ? "card-value nw-total expense" : "card-value nw-total";
   totalEl.id = "net-worth-total";

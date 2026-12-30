@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { openSite } from "./session.mjs";
+
+test("detalhe da fatura acompanha o fechamento, os filtros e o teclado", async t => {
+  const page = await openSite(t, 390);
+  await page.click('[data-action="expense"]');
+  await page.fill("[name=amount]", "123,45");
+  await page.fill("#tx-date", "26/12/2025");
+  await page.fill("[name=description]", "Compra de dezembro");
+  await page.selectOption("[name=paymentMethod]", "credit_card");
+  await page.click("#tx-submit-btn");
+  await page.click('[data-tab="home"]');
+  await page.fill("#filter-month", "2026-01");
+  await page.click('[data-breakdown="card"]');
+  assert.match(await page.innerText("#breakdown-items"), /Compra de dezembro/);
+  assert.match(await page.innerText("#breakdown-amount"), /123,45/);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.isVisible("#breakdown"), false);
+  await page.click("#toggle-filters");
+  await page.selectOption("#filter-type", "income");
+  await page.click('[data-breakdown="all"]');
+  assert.equal(await page.locator("#breakdown li").count(), 0);
+  assert.match(await page.innerText("#breakdown-note"), /Nenhum lançamento/);
+});
+
+test("busca, mudança de ano e atalhos funcionam sem alterar os dados", async t => {
+  const page = await openSite(t, 1280);
+  await page.click('[data-tab="history"]');
+  await page.click("#jump-entry");
+  assert.ok(await page.locator('[name="amount"]').evaluate(input => input === document.activeElement));
+  await page.fill("[name=amount]", "34,50");
+  await page.fill("#tx-date", "12/12/2025");
+  await page.fill("[name=description]", "Café do bairro");
+  await page.click("#tx-submit-btn");
+  await page.click('[data-tab="history"]');
+  await page.fill("#filter-month", "2025-12");
+  const snapshot = () => page.evaluate(() => localStorage.getItem("controle-financeiro:state"));
+  const before = await snapshot();
+  await page.fill("#history-search", "CAFE");
+  assert.equal(await page.locator(".tx-row").count(), 1);
+  await page.fill("#history-search", "farmácia");
+  assert.equal(await page.locator(".tx-row").count(), 0);
+  await page.fill("#history-search", "");
+  await page.click("#next-month");
+  assert.equal(await page.inputValue("#filter-month"), "2026-01");
+  await page.click("#previous-month");
+  assert.equal(await page.inputValue("#filter-month"), "2025-12");
+  assert.equal(await page.locator(".tx-row").count(), 1);
+  await page.click("#theme-toggle");
+  await page.click('[data-tab="more"]');
+  await page.click('[data-section="backup-title"]');
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "backup-title");
+  assert.equal(await snapshot(), before);
+});

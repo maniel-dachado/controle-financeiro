@@ -26,6 +26,7 @@ test("Chrome móvel mostra gráficos filtrados e salva e remove o limite mensal"
   await page.reload();
   await month.fill("2027-01");
   await checkWidth();
+  await page.click(".insights summary");
   const bars = page.locator(".chart-month");
   assert.equal(await bars.count(), 6);
   assert.equal(await page.locator(".chart-ring circle").count(), 2);
@@ -37,6 +38,7 @@ test("Chrome móvel mostra gráficos filtrados e salva e remove o limite mensal"
   assert.equal(await text(".chart-ring strong"), "75%");
   await food.press("Enter");
   assert.equal(await text(".chart-ring strong"), "100%");
+  await page.click("#toggle-filters");
   await page.locator("#filter-category").selectOption("cat_food");
   assert.equal(await text("#total-expense"), "R$75,00");
   assert.equal(await page.locator(".chart-key").count(), 1);

@@ -1,5 +1,7 @@
-import { isValidMonth, monthlyExpenses, updateBudget } from "../domain/budgets.js";
+import { isValidMonth, updateBudget } from "../domain/budgets.js";
 import { formatCents } from "../domain/money.js";
+import { previousLimits, budgetReview } from "../domain/assistance.js";
+import { showTab } from "./navigation.js";
 
 // A restauração de backup substitui o catálogo, mesmo se o mês for o mesmo.
 /**
@@ -59,7 +61,69 @@ export function renderBudgets(state, month, onSave) {
   const rows = document.createDocumentFragment();
   const error = /** @type {HTMLParagraphElement} */ (document.getElementById("budget-error"));
   const status = /** @type {HTMLParagraphElement} */ (document.getElementById("budget-status"));
-  for (const item of monthlyExpenses(state, month)) {
+  const { expenses, planned, warnings } = budgetReview(state, month);
+  const overview = /** @type {HTMLElement} */ (document.getElementById("budget-overview"));
+  const watch = /** @type {HTMLElement} */ (document.getElementById("limit-watch"));
+  overview.replaceChildren();
+  watch.replaceChildren();
+  watch.hidden = !warnings.length;
+  const summary = document.createElement("p");
+  summary.textContent = planned.length
+    ? `${planned.length} de ${expenses.length} categorias com limite · ${warnings.length} para revisar`
+    : "Comece pela categoria em que você mais gasta.";
+  overview.append(summary);
+  /** @type {Map<string, HTMLInputElement>} */
+  const inputs = new Map();
+  for (const item of warnings) {
+    const jump = document.createElement("button");
+    jump.type = "button";
+    jump.textContent = item.name + (item.exceeded
+      ? " · Limite excedido em " + formatCents(item.difference)
+      : " · Restam " + formatCents(item.difference)) + " →";
+    jump.onclick = () => {
+      showTab("budgets");
+      inputs.get(item.id)?.focus();
+    };
+    watch.append(jump);
+  }
+  const available = previousLimits(state, month);
+  if (available.length) {
+    const copy = document.createElement("details");
+    const title = document.createElement("summary");
+    title.textContent = "Reaproveitar limites do mês anterior";
+    copy.append(title);
+    const options = available.map(budget => {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = !editor.drafts.has(budget.categoryId);
+      const name = expenses.find(item => item.id === budget.categoryId)?.name;
+      label.append(box, name + " · " + formatCents(budget.limitCents));
+      copy.append(label);
+      return { box, budget };
+    });
+    const submit = document.createElement("button");
+    submit.type = "button";
+    submit.textContent = "Copiar selecionados";
+    submit.onclick = () => {
+      const selected = options.filter(({box}) => box.checked).map(({budget}) => budget);
+      if (!selected.length) {
+        error.textContent = "Escolha ao menos uma categoria.";
+        return;
+      }
+      if (selected.some(b => editor.drafts.has(b.categoryId))) {
+        error.textContent = "Há um valor em edição. Salve-o ou desmarque essa categoria.";
+        return;
+      }
+      if (onSave([...state.budgets, ...selected])) {
+        error.textContent = "";
+        status.textContent = "Limites copiados para o mês selecionado.";
+      }
+    };
+    copy.append(submit);
+    overview.append(copy);
+  }
+  for (const item of expenses) {
     const row = document.createElement("div");
     row.className = "budget-row";
     const form = document.createElement("form");
@@ -67,6 +131,7 @@ export function renderBudgets(state, month, onSave) {
     const label = document.createElement("label");
     label.textContent = "Limite (R$)";
     const input = document.createElement("input");
+    inputs.set(item.id, input);
     input.inputMode = "decimal";
     input.placeholder = "Sem limite";
     input.setAttribute("aria-label", `Limite (R$) para ${item.name}`);

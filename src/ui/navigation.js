@@ -1,5 +1,5 @@
 const titles = new Map([
-  ["home", "Visão geral"],
+  ["home", "Seu mês"],
   ["entry", "Lançar"],
   ["history", "Histórico"],
   ["budgets", "Orçamento"],
@@ -31,7 +31,7 @@ function activate(id) {
   });
   const title = /** @type {HTMLHeadingElement} */ (document.getElementById("page-title"));
   title.textContent = titles.get(tab) ?? "";
-  document.title = title.textContent + " · Controle Financeiro";
+  document.title = title.textContent + " · Clareira";
 }
 
 /** @param {string} id */
@@ -49,6 +49,21 @@ export function setupNavigation(beforeNewEntry) {
   const fromHash = () => activate(window.location.hash.slice(1));
   fromHash();
   window.addEventListener("hashchange", fromHash);
+  document.getElementById("jump-entry")?.addEventListener("click", () => {
+    beforeNewEntry?.();
+    showTab("entry");
+    const amount = /** @type {HTMLInputElement | null} */ (document.querySelector('#tx-form [name="amount"]'));
+    amount?.focus();
+  });
+  document.querySelectorAll("[data-section]").forEach(button => {
+    button.addEventListener("click", () => {
+      const target = document.getElementById(button.getAttribute("data-section") ?? "");
+      if (!target) return;
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
+    });
+  });
   document.querySelectorAll(".tabbar a").forEach((link) => {
     link.addEventListener("click", (event) => {
       if (event instanceof window.MouseEvent &&
