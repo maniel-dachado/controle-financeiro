@@ -1,6 +1,7 @@
 import { DEFAULT_CARDS, SCHEMA_VERSION, isId, isTimestamp, isValidIsoDate, validateTransaction } from "../domain/types.js";
 import { isValidBudget, isValidMonth } from "../domain/budgets.js";
 import { computeStatementMonth } from "../domain/cards.js";
+import { SETTLEMENT_VERSION, validateSettlements } from "../domain/settlements.js";
 import { summarizePortfolio } from "../domain/investments.js";
 
 /**
@@ -168,7 +169,7 @@ function extractPaymentFields(item, cardIndex, type) {
  * @returns {BackupResult}
  */
 function validateState(data) {
-  if (!isRecord(data) || data.schemaVersion !== SCHEMA_VERSION) {
+  if (!isRecord(data) || (data.schemaVersion !== SCHEMA_VERSION && data.schemaVersion !== SETTLEMENT_VERSION)) {
     throw new Error("Versão do backup ausente ou incompatível.");
   }
   // Os arquivos da fase 2 ainda não tinham orçamentos.
@@ -200,7 +201,7 @@ function validateState(data) {
   /** @type {CreditCardRecord[]} */
   const validCards = [];
   if (data.cards === undefined) {
-    // Em backups v1 sem lista de cartões, permite validar referências contra os cartões padrão
+    // Em backups sem lista de cartões, permite validar referências contra os cartões padrão
     // sem injetar a chave `cards` na saída.
     for (const defaultCard of DEFAULT_CARDS) {
       cardIndex.set(defaultCard.id, { ...defaultCard });
@@ -297,6 +298,9 @@ function validateState(data) {
   /** @type {TransactionRecord[]} */
   const validTransactions = [];
   for (const tx of transactions) {
+    if (isRecord(tx) && tx.settlement !== undefined && data.schemaVersion !== SETTLEMENT_VERSION) {
+      throw new Error("Versão incompatível com pagamentos de fatura.");
+    }
     if (!validFields(tx) || !("createdAt" in tx) || !isTimestamp(tx.createdAt) ||
         transactionIds.has(tx.id)) continue;
     const paymentExtra = extractPaymentFields(tx, cardIndex, tx.type);
@@ -317,6 +321,10 @@ function validateState(data) {
     }
 
     const { id, accountId, categoryId, type, amountCents, date, description, createdAt } = tx;
+    const link = tx.settlement;
+    if (link !== undefined && (!isRecord(link) || !isId(link.cardId) || !isValidMonth(link.month))) {
+      throw new Error("Vínculo de fatura inválido.");
+    }
     totals[type] += amountCents;
     if (!Number.isSafeInteger(totals[type])) {
       throw new Error("O total de entradas ou saídas ultrapassa o limite seguro em centavos.");
@@ -332,6 +340,7 @@ function validateState(data) {
       description,
       createdAt,
       ...paymentExtra,
+      ...(link ? { settlement: { cardId: link.cardId, month: link.month } } : {}),
       ...(statementMonth === undefined ? {} : { statementMonth: /** @type {string} */ (statementMonth) }),
     });
   }
@@ -341,6 +350,9 @@ function validateState(data) {
   /** @type {MonthlyRuleRecord[]} */
   const validRules = [];
   for (const rule of recurring) {
+    if (isRecord(rule) && rule.settlement !== undefined) {
+      throw new Error("A conciliação deve pertencer a um lançamento, não à regra de recorrência.");
+    }
     if (!validFields(rule) || ruleIds.has(rule.id) || !("through" in rule) ||
         !isValidMonth(rule.through) || rule.through < rule.date.slice(0, 7) ||
         rule.through === "9999-12") continue;
@@ -393,9 +405,15 @@ function validateState(data) {
     validBudgets.push({ month, categoryId, limitCents });
   }
 
+  if (data.schemaVersion === SETTLEMENT_VERSION) {
+    if (!validTransactions.some(tx => tx.settlement) || validTransactions.length !== transactions.length) {
+      throw new Error("Backup com conciliação incompleta. Revise os lançamentos.");
+    }
+    validateSettlements(validTransactions, [...cardIndex.values()]);
+  }
   return {
     state: {
-      schemaVersion: SCHEMA_VERSION,
+      schemaVersion: data.schemaVersion,
       accounts,
       categories,
       transactions: validTransactions,

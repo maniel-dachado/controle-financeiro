@@ -40,7 +40,7 @@ function flowChart({ months, peak }) {
   const start = monthLabel(months[0].key);
   const end = monthLabel(months[months.length - 1].key);
   card.append(element("h2", "", "Entradas e saídas"), element("p", "chart-period", start + " a " + end));
-  card.append(element("p", "chart-period", "O gráfico usa a data da compra. O saldo mensal usa o mês da fatura."));
+  card.append(element("p", "chart-period", "O gráfico usa a data da compra. O saldo mensal usa o mês da fatura. Pagamentos conciliados não são contados novamente."));
   if (!peak) {
     card.append(element("p", "chart-empty", "Sem lançamentos neste período. Revise os filtros ou registre uma entrada ou saída."));
     return card;

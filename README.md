@@ -35,6 +35,17 @@ Em **Mais → Conta e sincronização na nuvem**, crie sua conta, confirme o e-m
 
 Em **Investimentos**, entre na conta para consultar PETR4, VALE3, ITUB4 e MGLU3. As demais ações dependem da configuração de um token no servidor. Veja o [guia do Supabase](./supabase/README.md).
 
+## Conciliar um pagamento de cartão
+
+1. Registre a compra no cartão. Quando pagar o banco, localize a saída em conta importada ou cadastre uma saída pelo valor pago. Não cadastre outra saída se ela já existir.
+2. Em **Início**, selecione o mês da fatura, mesmo que o pagamento tenha ocorrido depois. Em **Cartões de crédito**, abra **Conciliar pagamento** e confira conta, data, descrição e valor do débito.
+3. Confirme o vínculo. Cada saída paga uma única fatura pelo valor integral do débito. Você pode vincular várias saídas à mesma fatura. Só aparecem despesas em conta até hoje, sem vínculo e dentro do valor restante.
+4. Para corrigir um vínculo, abra **Conciliar pagamento** ou **Ver pagamentos** e escolha **Desfazer conciliação**. O débito volta a contar como despesa comum. Desfaça o vínculo antes de editar ou excluir o pagamento.
+
+Com R$ 5.000 em conta e uma compra de R$ 600, o patrimônio é de R$ 4.400. Após pagar e conciliar R$ 200, o caixa passa a R$ 4.800 e a dívida cai para R$ 400. O patrimônio continua em R$ 4.400. A despesa mensal permanece no mês da fatura. O limite exibido considera apenas a fatura selecionada.
+
+**Compatibilidade** — salve um backup antes da primeira baixa. Enquanto houver vínculos, os dados locais, backups e cópias na nuvem usam a versão 2. Atualize o aplicativo nos demais aparelhos antes de sincronizar. A versão anterior recusa esses arquivos. Após desfazer todos os vínculos, novas exportações voltam à versão 1. A conciliação é manual e não movimenta dinheiro no banco.
+
 ## Uso diário
 
 - **Início** mostra o saldo filtrado, a evolução dos seis meses e os gastos por categoria. Toque em uma barra ou categoria para conferir detalhes.

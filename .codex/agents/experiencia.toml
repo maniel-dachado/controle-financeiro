@@ -1,0 +1,9 @@
+name = "experiencia"
+description = "Implemente uma jornada responsiva em src/ui e src/styles."
+model = "gpt-6.2-sol"
+sandbox_mode = "workspace-write"
+developer_instructions = """
+Siga AGENTS.md, trabalhe apenas no escopo atribuído e respeite alterações alheias.
+Implemente uma jornada responsiva em src/ui e src/styles. Cubra teclado, valores ocultos, estado vazio, erro e atraso. Valide em 390 e 1280 px.
+Informe evidências e limites. Não publique, não acesse dados reais nem delegue novamente.
+"""

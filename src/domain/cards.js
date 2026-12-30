@@ -99,6 +99,8 @@ export function resolveStatementMonth(tx, cardMap) {
  *   dueDay: number,
  *   active: boolean,
  *   spentCents: number,
+ *   paidCents: number,
+ *   remainingCents: number,
  *   availableCents: number,
  *   utilizationPct: number
  * }} CardStatementItem
@@ -125,9 +127,17 @@ export function summarizeCardStatements(transactions, month, cards = DEFAULT_CAR
   const cardMap = new Map(cards.map((card) => [card.id, card]));
   /** @type {Map<string, number>} */
   const spentMap = new Map();
+  /** @type {Map<string, number>} */
+  const paidMap = new Map();
   let totalCents = 0;
 
   for (const tx of transactions) {
+    if (tx.settlement?.month === month) {
+      const id = tx.settlement.cardId;
+      const paid = (paidMap.get(id) ?? 0) + tx.amountCents;
+      if (!Number.isSafeInteger(paid)) throw new RangeError("Pagamentos fora do intervalo seguro.");
+      paidMap.set(id, paid);
+    }
     if (tx.type !== "expense" || tx.paymentMethod !== "credit_card") continue;
     if (resolveStatementMonth(tx, cardMap) !== month) continue;
 
@@ -148,9 +158,12 @@ export function summarizeCardStatements(transactions, month, cards = DEFAULT_CAR
   for (const card of cards) {
     seen.add(card.id);
     const spentCents = spentMap.get(card.id) ?? 0;
-    const availableCents = card.limitCents > 0 ? card.limitCents - spentCents : 0;
+    const paidCents = paidMap.get(card.id) ?? 0;
+    // Um filtro de categoria pode trazer a baixa sem todas as compras.
+    const remainingCents = Math.max(0, spentCents - paidCents);
+    const availableCents = card.limitCents > 0 ? card.limitCents - remainingCents : 0;
     const utilizationPct = card.limitCents > 0
-      ? Math.round((spentCents / card.limitCents) * 10000) / 100
+      ? Math.round((remainingCents / card.limitCents) * 10000) / 100
       : 0;
     byCard.push({
       cardId: card.id,
@@ -160,6 +173,8 @@ export function summarizeCardStatements(transactions, month, cards = DEFAULT_CAR
       dueDay: card.dueDay,
       active: card.active,
       spentCents,
+      paidCents,
+      remainingCents,
       availableCents,
       utilizationPct,
     });
@@ -168,6 +183,7 @@ export function summarizeCardStatements(transactions, month, cards = DEFAULT_CAR
   // Garante que compras vinculadas a cartões removidos continuem visíveis no total.
   for (const [cardId, spentCents] of spentMap) {
     if (seen.has(cardId)) continue;
+    const paidCents = paidMap.get(cardId) ?? 0;
     byCard.push({
       cardId,
       name: "Cartão removido",
@@ -176,6 +192,8 @@ export function summarizeCardStatements(transactions, month, cards = DEFAULT_CAR
       dueDay: DEFAULT_CARDS[0].dueDay,
       active: false,
       spentCents,
+      paidCents,
+      remainingCents: Math.max(0, spentCents - paidCents),
       availableCents: 0,
       utilizationPct: 0,
     });

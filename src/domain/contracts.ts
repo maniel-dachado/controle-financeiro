@@ -40,6 +40,8 @@ export interface Transaction {
   paymentMethod?: PaymentMethod;
   cardId?: string;
   statementMonth?: string;
+  /** Débito em conta já registrado, vinculado a uma fatura. */
+  settlement?: { cardId: string; month: string };
 }
 
 export interface Budget {
